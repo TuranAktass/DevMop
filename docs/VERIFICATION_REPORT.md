@@ -31,4 +31,13 @@
 - `git diff --check`: passed.
 - Windows CI: pending next integration push.
 
+## DEV-006 and E0 review (2026-12-08)
+
+- `dotnet restore DevMop.sln`: passed; 12 projects restored or up to date.
+- `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors.
+- `dotnet test DevMop.sln --no-build`: 30 executed, 30 passed, 0 failed, 0 skipped across four test projects.
+- `git diff --check`: passed.
+- E0 architecture and safety review: production dependency boundaries passed architecture tests; no deletion or filesystem scanning runtime exists. Settings/logging tests use only temporary fixtures.
+- Windows CI for DEV-004 through DEV-006: pending checkpoint push.
+
 All filesystem tests added so far are pure domain tests; they do not touch developer projects or caches.

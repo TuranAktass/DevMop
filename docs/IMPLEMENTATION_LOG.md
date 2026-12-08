@@ -42,3 +42,18 @@ Record each task's implementation, acceptance evidence, modified files, architec
 - Decision: fixture cleanup removes links as leaf entries and fails closed if the sandbox root itself becomes a reparse point.
 - Commit: `test(DEV-005)` (see Git history).
 - Risk: the fixture helper is intended for deterministic tests; it does not promise safety against a privileged process racing to replace paths during cleanup.
+
+## DEV-006 — Logging and settings
+
+- Implemented shared settings and event log contracts in `src/DevMop.Application/Contracts/SettingsContracts.cs`, local app data path, JSON settings store and structured event log in `src/DevMop.Infrastructure/LocalData/`, and isolated `tests/DevMop.Infrastructure.Tests/`.
+- Acceptance: log records accept only fixed event/error codes and UTC timestamps, with no free-form path, exception, token or message. A fixture path containing a token-like string is absent from log content. Settings use the local app data directory by default and support atomic replacement. Corrupt input returns a typed failure; cancellation propagates.
+- Verification: restore and build passed; 30 tests executed, 30 passed, 0 failed; `git diff --check` passed.
+- Decision: avoid a logging package and free-form message APIs at this stage. Tests inject a temporary directory and never write to real app data.
+- Commit: `feat(DEV-006)` (see Git history).
+- Risk: logging and settings are not yet wired into the desktop or CLI hosts; cross-process log contention returns a typed IO failure.
+
+## E0 foundation review
+
+- All six E0 tasks are marked done after local verification. The complete solution builds with 0 warnings/errors and 30 tests pass.
+- The architecture test confirms Domain has no package references and production project references follow the defined layers. No scan or destructive runtime capability exists yet.
+- Windows CI for the E0 checkpoint remains to be checked after push.
