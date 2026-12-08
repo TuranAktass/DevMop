@@ -33,3 +33,12 @@ Record each task's implementation, acceptance evidence, modified files, architec
 - Decision: provider proposals omit safety disposition; a separate `ISafetyEvaluator` produces the assessment. Persistence and recovery interfaces are separate from discovery.
 - Commit: `feat(DEV-004)` (see Git history).
 - Risks: these are contracts only. Adapters must enforce read bounds, redaction, cancellation, journaling and durable writes in their assigned tasks.
+
+## DEV-005 — Test sandbox and architecture tests
+
+- Implemented `tests/DevMop.Testing/TempSandbox.cs`, its project, `tests/DevMop.Architecture.Tests/` and solution entries.
+- Acceptance: fixture helpers reject absolute and escaping paths, create files only beneath a unique temporary root, and clean up without recursive traversal through reparse points. An isolation test confirms one fixture's cleanup leaves another fixture intact. Architecture tests assert the seven production project reference boundaries and keep Domain free of package references.
+- Verification: restore and build passed; 23 tests executed, 23 passed, 0 failed; `git diff --check` passed.
+- Decision: fixture cleanup removes links as leaf entries and fails closed if the sandbox root itself becomes a reparse point.
+- Commit: `test(DEV-005)` (see Git history).
+- Risk: the fixture helper is intended for deterministic tests; it does not promise safety against a privileged process racing to replace paths during cleanup.

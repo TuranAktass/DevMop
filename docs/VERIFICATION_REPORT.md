@@ -23,4 +23,12 @@
 - `git diff --check`: passed.
 - Windows CI: pending push of DEV-004.
 
+## DEV-005 (2026-12-08)
+
+- `dotnet restore DevMop.sln`: passed; 11 projects restored or up to date.
+- `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors.
+- `dotnet test DevMop.sln --no-build`: 23 executed, 23 passed, 0 failed, 0 skipped across three test projects.
+- `git diff --check`: passed.
+- Windows CI: pending next integration push.
+
 All filesystem tests added so far are pure domain tests; they do not touch developer projects or caches.
