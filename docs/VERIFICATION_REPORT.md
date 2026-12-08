@@ -13,6 +13,14 @@
 - `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors.
 - `dotnet test DevMop.sln --no-build`: 16 executed, 16 passed, 0 failed, 0 skipped.
 - `git diff --check`: passed (Git printed only a line-ending conversion warning).
-- Windows CI for DEV-003: pending implementation commit and push.
+- Windows CI for DEV-003: run `48120263317` succeeded; logs show 16 executed, 16 passed, 0 failed.
+
+## DEV-004 (2026-12-08)
+
+- `dotnet restore DevMop.sln`: passed; 9 projects restored or up to date.
+- `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors.
+- `dotnet test DevMop.sln --no-build`: 20 executed, 20 passed, 0 failed, 0 skipped across Domain and Application test projects.
+- `git diff --check`: passed.
+- Windows CI: pending push of DEV-004.
 
 All filesystem tests added so far are pure domain tests; they do not touch developer projects or caches.

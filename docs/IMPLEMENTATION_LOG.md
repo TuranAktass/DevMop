@@ -24,3 +24,12 @@ Record each task's implementation, acceptance evidence, modified files, architec
 - Decision: domain records metadata and state, while filesystem authorization, hash calculation, execution, and HTTP verification remain assigned to later tasks. Approval stores an externally supplied plan hash; it does not compute one.
 - Commit: `fe71dbb`.
 - Risks: immutable source revision and path safety require later verification; no runtime filesystem behavior exists yet.
+
+## DEV-004 — Application and provider contracts
+
+- Implemented read-only discovery, filesystem, safety, persistence and recovery ports under `src/DevMop.Application/Contracts/`; added `tests/DevMop.Application.Tests/` and a solution entry; updated backlog and tracking docs.
+- Acceptance: discovery providers receive only a bounded read-only filesystem port and proposal types. Contract tests assert that provider methods expose no plan or executor and carry cancellation tokens. Typed outcomes represent routine failures. No filesystem mutation capability was introduced.
+- Verification: restore and build passed; 20 tests executed, 20 passed, 0 failed. `git diff --check` passed. The first test attempt failed because the reflection test included a property accessor; it was corrected and the complete suite rerun.
+- Decision: provider proposals omit safety disposition; a separate `ISafetyEvaluator` produces the assessment. Persistence and recovery interfaces are separate from discovery.
+- Commit: `feat(DEV-004)` (see Git history).
+- Risks: these are contracts only. Adapters must enforce read bounds, redaction, cancellation, journaling and durable writes in their assigned tasks.

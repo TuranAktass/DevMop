@@ -5,6 +5,7 @@
 | KI-001 | High for release, expected during development | Open | No scanner, safety evaluator, cleanup executor, persistence, CLI, or desktop host exists yet. Do not use this repository for storage cleanup. |
 | KI-002 | Medium | Open | Domain plan hashes and immutable recovery revisions are supplied metadata; later application and recovery tasks must verify them before any mutation. |
 | KI-003 | Medium | Open | Domain recovery URL validation rejects user info and query strings, but arbitrary metadata strings cannot by themselves prove absence of secrets. Persistence, logging, and export layers must enforce redaction and safe schemas. |
-| KI-004 | Low | Open | DEV-003 domain tests have passed locally; its Windows CI run is pending until the implementation commit is pushed. |
+| KI-004 | Low | Closed | DEV-003 Windows CI run `48120263317` passed with 16 executed tests. |
+| KI-005 | Medium | Open | DEV-004 defines contracts but no adapters. Read bounds, durable persistence and cancellation behavior are not yet enforced by runtime implementations. |
 
 No destructive implementation is present. Severity describes the impact if an incomplete feature were incorrectly treated as release-ready, not an observed data-loss defect.
