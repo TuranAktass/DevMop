@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\DevMop.Domain\DevMop.Domain.csproj" />
+  </ItemGroup>
+</Project>

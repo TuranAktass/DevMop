@@ -5,7 +5,7 @@
     "epic": "E0-Foundation",
     "storyPoints": 2,
     "dependencies": [],
-    "status": "todo",
+    "status": "done",
     "path": "tasks/E0-Foundation/DEV-001.md"
   },
   {
@@ -16,7 +16,7 @@
     "dependencies": [
       "DEV-001"
     ],
-    "status": "todo",
+    "status": "done",
     "path": "tasks/E0-Foundation/DEV-002.md"
   },
   {

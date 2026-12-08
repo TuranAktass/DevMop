@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\DevMop.Application\DevMop.Application.csproj" />
+    <ProjectReference Include="..\DevMop.Infrastructure\DevMop.Infrastructure.csproj" />
+    <ProjectReference Include="..\DevMop.Providers\DevMop.Providers.csproj" />
+    <ProjectReference Include="..\DevMop.Platform\DevMop.Platform.csproj" />
+  </ItemGroup>
+</Project>
