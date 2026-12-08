@@ -1,0 +1,18 @@
+# Verification report
+
+## DEV-001 and DEV-002
+
+- Local `dotnet restore DevMop.sln`: passed.
+- Local `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors outside the sandbox; sandboxed parallel compilation was cancelled by the environment.
+- Local `dotnet test DevMop.sln --no-build`: command passed; 0 tests existed at that stage.
+- Windows GitHub Actions CI run `48104991006` for commit `efdb35c`: completed successfully. This run predates the domain test project.
+
+## DEV-003 (2026-12-08)
+
+- `dotnet restore DevMop.sln`: passed, 8 projects up to date. The first sandboxed package download had an unexpected EOF; the outside-sandbox restore completed.
+- `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors.
+- `dotnet test DevMop.sln --no-build`: 16 executed, 16 passed, 0 failed, 0 skipped.
+- `git diff --check`: passed (Git printed only a line-ending conversion warning).
+- Windows CI for DEV-003: pending implementation commit and push.
+
+All filesystem tests added so far are pure domain tests; they do not touch developer projects or caches.

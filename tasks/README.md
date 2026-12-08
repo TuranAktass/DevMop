@@ -1,6 +1,6 @@
 # Implementation backlog
 
-75 tasks. Follow dependencies, not numeric order. All tasks are TODO.
+75 tasks. Follow dependencies, not numeric order. Current task state is tracked in `backlog.json`; the checkboxes below are an index, not status evidence.
 
 ## E0-Foundation
 
