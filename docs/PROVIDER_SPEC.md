@@ -1,0 +1,3 @@
+# Provider specification
+
+IEcosystemProvider: Detect, DiscoverArtifacts, CreateRestoreRecipe; IGlobalCacheProvider: Discover, Analyze, ProposeCleanup; IRecoveryProvider: ResolveSource, VerifySource, CreateRecipe. Read-only detection returns evidence, kind, recoverability, logical/allocated size and fingerprint. Safety disposition is separate. Declarative rules cannot execute shell or override exclusions. .NET: bin/obj/TestResults; Python: verified venv and bytecode/tool caches; Node: node_modules; Next: confirmed .next/out; Flutter: build/.dart_tool; Maven: target; Gradle: verified build/.gradle. Resolve global cache locations from tool config/environment, not fixed paths alone. Package manager actions require exact scope; when scope cannot be guaranteed report only.

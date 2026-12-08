@@ -1,0 +1,939 @@
+[
+  {
+    "id": "DEV-001",
+    "title": "Initialize solution and repository",
+    "epic": "E0-Foundation",
+    "storyPoints": 2,
+    "dependencies": [],
+    "status": "todo",
+    "path": "tasks/E0-Foundation/DEV-001.md"
+  },
+  {
+    "id": "DEV-002",
+    "title": "Configure central packages and CI",
+    "epic": "E0-Foundation",
+    "storyPoints": 2,
+    "dependencies": [
+      "DEV-001"
+    ],
+    "status": "todo",
+    "path": "tasks/E0-Foundation/DEV-002.md"
+  },
+  {
+    "id": "DEV-003",
+    "title": "Implement domain models",
+    "epic": "E0-Foundation",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-001"
+    ],
+    "status": "todo",
+    "path": "tasks/E0-Foundation/DEV-003.md"
+  },
+  {
+    "id": "DEV-004",
+    "title": "Define application and provider contracts",
+    "epic": "E0-Foundation",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-003"
+    ],
+    "status": "todo",
+    "path": "tasks/E0-Foundation/DEV-004.md"
+  },
+  {
+    "id": "DEV-005",
+    "title": "Implement test sandbox and architecture tests",
+    "epic": "E0-Foundation",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-001"
+    ],
+    "status": "todo",
+    "path": "tasks/E0-Foundation/DEV-005.md"
+  },
+  {
+    "id": "DEV-006",
+    "title": "Configure logging and settings",
+    "epic": "E0-Foundation",
+    "storyPoints": 2,
+    "dependencies": [
+      "DEV-001"
+    ],
+    "status": "todo",
+    "path": "tasks/E0-Foundation/DEV-006.md"
+  },
+  {
+    "id": "DEV-007",
+    "title": "Implement platform filesystem abstraction",
+    "epic": "E1-Discovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-004"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-007.md"
+  },
+  {
+    "id": "DEV-008",
+    "title": "Implement safe recursive enumerator",
+    "epic": "E1-Discovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-007"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-008.md"
+  },
+  {
+    "id": "DEV-009",
+    "title": "Implement scan roots and exclusions",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-003",
+      "DEV-007"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-009.md"
+  },
+  {
+    "id": "DEV-010",
+    "title": "Implement project and workspace discovery",
+    "epic": "E1-Discovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-008",
+      "DEV-009"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-010.md"
+  },
+  {
+    "id": "DEV-011",
+    "title": "Implement storage size aggregation",
+    "epic": "E1-Discovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-008"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-011.md"
+  },
+  {
+    "id": "DEV-012",
+    "title": "Implement provider registry and rules",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-004",
+      "DEV-010"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-012.md"
+  },
+  {
+    "id": "DEV-013",
+    "title": "Implement .NET provider",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-012"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-013.md"
+  },
+  {
+    "id": "DEV-014",
+    "title": "Implement Python provider",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-012"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-014.md"
+  },
+  {
+    "id": "DEV-015",
+    "title": "Implement Node and Next providers",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-012"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-015.md"
+  },
+  {
+    "id": "DEV-016",
+    "title": "Implement Flutter provider",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-012"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-016.md"
+  },
+  {
+    "id": "DEV-017",
+    "title": "Implement Maven and Gradle providers",
+    "epic": "E1-Discovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-012"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-017.md"
+  },
+  {
+    "id": "DEV-018",
+    "title": "Implement scan progress and cancellation",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-010",
+      "DEV-011"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-018.md"
+  },
+  {
+    "id": "DEV-019",
+    "title": "Implement CLI scanner",
+    "epic": "E1-Discovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-010",
+      "DEV-013",
+      "DEV-014",
+      "DEV-015",
+      "DEV-016",
+      "DEV-017",
+      "DEV-018"
+    ],
+    "status": "todo",
+    "path": "tasks/E1-Discovery/DEV-019.md"
+  },
+  {
+    "id": "DEV-020",
+    "title": "Implement path boundary validation",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-007"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-020.md"
+  },
+  {
+    "id": "DEV-021",
+    "title": "Implement Git protection",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-007",
+      "DEV-010"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-021.md"
+  },
+  {
+    "id": "DEV-022",
+    "title": "Implement descendant and exclusion rules",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-020",
+      "DEV-021"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-022.md"
+  },
+  {
+    "id": "DEV-023",
+    "title": "Implement identity and reparse checks",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-007",
+      "DEV-020"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-023.md"
+  },
+  {
+    "id": "DEV-024",
+    "title": "Implement central safety evaluator",
+    "epic": "E2-Safety",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-022",
+      "DEV-023"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-024.md"
+  },
+  {
+    "id": "DEV-025",
+    "title": "Implement immutable cleanup plans",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-024"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-025.md"
+  },
+  {
+    "id": "DEV-026",
+    "title": "Implement approval and revalidation",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-025"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-026.md"
+  },
+  {
+    "id": "DEV-027",
+    "title": "Implement cross-process operation lock",
+    "epic": "E2-Safety",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-007"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-027.md"
+  },
+  {
+    "id": "DEV-028",
+    "title": "Implement execution journal",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-003",
+      "DEV-006",
+      "DEV-043"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-028.md"
+  },
+  {
+    "id": "DEV-029",
+    "title": "Implement permanent deletion executor",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-026",
+      "DEV-027",
+      "DEV-028"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-029.md"
+  },
+  {
+    "id": "DEV-030",
+    "title": "Implement Recycle Bin adapter",
+    "epic": "E2-Safety",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-029"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-030.md"
+  },
+  {
+    "id": "DEV-031",
+    "title": "Implement cleanup CLI",
+    "epic": "E2-Safety",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-029",
+      "DEV-030"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-031.md"
+  },
+  {
+    "id": "DEV-032",
+    "title": "Implement security regression suite",
+    "epic": "E2-Safety",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-020",
+      "DEV-021",
+      "DEV-022",
+      "DEV-023",
+      "DEV-024",
+      "DEV-025",
+      "DEV-026",
+      "DEV-027",
+      "DEV-028",
+      "DEV-029",
+      "DEV-030",
+      "DEV-031"
+    ],
+    "status": "todo",
+    "path": "tasks/E2-Safety/DEV-032.md"
+  },
+  {
+    "id": "DEV-033",
+    "title": "Implement global cache contracts",
+    "epic": "E3-Cache",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-004"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-033.md"
+  },
+  {
+    "id": "DEV-034",
+    "title": "Implement NuGet cache provider",
+    "epic": "E3-Cache",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-024",
+      "DEV-033",
+      "DEV-042"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-034.md"
+  },
+  {
+    "id": "DEV-035",
+    "title": "Implement pip cache provider",
+    "epic": "E3-Cache",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-024",
+      "DEV-033",
+      "DEV-042"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-035.md"
+  },
+  {
+    "id": "DEV-036",
+    "title": "Implement npm and pnpm providers",
+    "epic": "E3-Cache",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-024",
+      "DEV-033",
+      "DEV-042"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-036.md"
+  },
+  {
+    "id": "DEV-037",
+    "title": "Implement Maven and Gradle cache providers",
+    "epic": "E3-Cache",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-024",
+      "DEV-033",
+      "DEV-042"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-037.md"
+  },
+  {
+    "id": "DEV-038",
+    "title": "Implement Flutter Pub cache provider",
+    "epic": "E3-Cache",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-024",
+      "DEV-033",
+      "DEV-042"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-038.md"
+  },
+  {
+    "id": "DEV-039",
+    "title": "Implement HF and PyTorch cache discovery",
+    "epic": "E3-Cache",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-033"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-039.md"
+  },
+  {
+    "id": "DEV-040",
+    "title": "Implement large file classifier",
+    "epic": "E3-Cache",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-008",
+      "DEV-011"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-040.md"
+  },
+  {
+    "id": "DEV-041",
+    "title": "Implement cache and large-file CLI",
+    "epic": "E3-Cache",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-033",
+      "DEV-034",
+      "DEV-035",
+      "DEV-036",
+      "DEV-037",
+      "DEV-038",
+      "DEV-039",
+      "DEV-040"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-041.md"
+  },
+  {
+    "id": "DEV-042",
+    "title": "Implement allowlisted process runner",
+    "epic": "E3-Cache",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-004",
+      "DEV-027"
+    ],
+    "status": "todo",
+    "path": "tasks/E3-Cache/DEV-042.md"
+  },
+  {
+    "id": "DEV-043",
+    "title": "Implement SQLite persistence and migrations",
+    "epic": "E4-Desktop",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-003"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-043.md"
+  },
+  {
+    "id": "DEV-044",
+    "title": "Implement snapshots and history",
+    "epic": "E4-Desktop",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-028",
+      "DEV-043"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-044.md"
+  },
+  {
+    "id": "DEV-045",
+    "title": "Initialize Avalonia and MVVM",
+    "epic": "E4-Desktop",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-001"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-045.md"
+  },
+  {
+    "id": "DEV-046",
+    "title": "Implement dashboard and roots UI",
+    "epic": "E4-Desktop",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-009",
+      "DEV-043",
+      "DEV-045"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-046.md"
+  },
+  {
+    "id": "DEV-047",
+    "title": "Implement projects and detail UI",
+    "epic": "E4-Desktop",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-013",
+      "DEV-014",
+      "DEV-015",
+      "DEV-016",
+      "DEV-017",
+      "DEV-018",
+      "DEV-045"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-047.md"
+  },
+  {
+    "id": "DEV-048",
+    "title": "Implement cleanup review UI",
+    "epic": "E4-Desktop",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-026",
+      "DEV-047"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-048.md"
+  },
+  {
+    "id": "DEV-049",
+    "title": "Implement execution progress UI",
+    "epic": "E4-Desktop",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-029",
+      "DEV-048"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-049.md"
+  },
+  {
+    "id": "DEV-050",
+    "title": "Implement cache and large-file UI",
+    "epic": "E4-Desktop",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-039",
+      "DEV-040",
+      "DEV-041",
+      "DEV-045"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-050.md"
+  },
+  {
+    "id": "DEV-051",
+    "title": "Implement settings and exclusions UI",
+    "epic": "E4-Desktop",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-009",
+      "DEV-045"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-051.md"
+  },
+  {
+    "id": "DEV-052",
+    "title": "Implement history UI",
+    "epic": "E4-Desktop",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-044",
+      "DEV-045"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-052.md"
+  },
+  {
+    "id": "DEV-053",
+    "title": "Complete MVP integration and packaging",
+    "epic": "E4-Desktop",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-032",
+      "DEV-043",
+      "DEV-044",
+      "DEV-045",
+      "DEV-046",
+      "DEV-047",
+      "DEV-048",
+      "DEV-049",
+      "DEV-050",
+      "DEV-051",
+      "DEV-052"
+    ],
+    "status": "todo",
+    "path": "tasks/E4-Desktop/DEV-053.md"
+  },
+  {
+    "id": "DEV-054",
+    "title": "Implement recovery manifest schema",
+    "epic": "E5-Recovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-003",
+      "DEV-004"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-054.md"
+  },
+  {
+    "id": "DEV-055",
+    "title": "Implement model source discovery",
+    "epic": "E5-Recovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-040",
+      "DEV-054"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-055.md"
+  },
+  {
+    "id": "DEV-056",
+    "title": "Implement Hugging Face metadata client",
+    "epic": "E5-Recovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-054"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-056.md"
+  },
+  {
+    "id": "DEV-057",
+    "title": "Implement SHA256 verification",
+    "epic": "E5-Recovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-055",
+      "DEV-056"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-057.md"
+  },
+  {
+    "id": "DEV-058",
+    "title": "Implement manifest persistence",
+    "epic": "E5-Recovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-043",
+      "DEV-054"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-058.md"
+  },
+  {
+    "id": "DEV-059",
+    "title": "Implement restore script generators",
+    "epic": "E5-Recovery",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-054",
+      "DEV-057"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-059.md"
+  },
+  {
+    "id": "DEV-060",
+    "title": "Implement download and restore executor",
+    "epic": "E5-Recovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-023",
+      "DEV-027",
+      "DEV-057",
+      "DEV-058"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-060.md"
+  },
+  {
+    "id": "DEV-061",
+    "title": "Integrate verified model cleanup",
+    "epic": "E5-Recovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-026",
+      "DEV-058",
+      "DEV-060"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-061.md"
+  },
+  {
+    "id": "DEV-062",
+    "title": "Implement recovery CLI and UI",
+    "epic": "E5-Recovery",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-045",
+      "DEV-059",
+      "DEV-060",
+      "DEV-061"
+    ],
+    "status": "todo",
+    "path": "tasks/E5-Recovery/DEV-062.md"
+  },
+  {
+    "id": "DEV-063",
+    "title": "Implement dependency restore recipes",
+    "epic": "E6-Lifecycle",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-013",
+      "DEV-014",
+      "DEV-015",
+      "DEV-016",
+      "DEV-017",
+      "DEV-042"
+    ],
+    "status": "todo",
+    "path": "tasks/E6-Lifecycle/DEV-063.md"
+  },
+  {
+    "id": "DEV-064",
+    "title": "Implement hibernate plan generator",
+    "epic": "E6-Lifecycle",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-025",
+      "DEV-054",
+      "DEV-061",
+      "DEV-063"
+    ],
+    "status": "todo",
+    "path": "tasks/E6-Lifecycle/DEV-064.md"
+  },
+  {
+    "id": "DEV-065",
+    "title": "Implement lifecycle state management",
+    "epic": "E6-Lifecycle",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-043",
+      "DEV-064"
+    ],
+    "status": "todo",
+    "path": "tasks/E6-Lifecycle/DEV-065.md"
+  },
+  {
+    "id": "DEV-066",
+    "title": "Implement wake-up orchestration",
+    "epic": "E6-Lifecycle",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-060",
+      "DEV-063",
+      "DEV-065"
+    ],
+    "status": "todo",
+    "path": "tasks/E6-Lifecycle/DEV-066.md"
+  },
+  {
+    "id": "DEV-067",
+    "title": "Implement lifecycle CLI",
+    "epic": "E6-Lifecycle",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-064",
+      "DEV-066"
+    ],
+    "status": "todo",
+    "path": "tasks/E6-Lifecycle/DEV-067.md"
+  },
+  {
+    "id": "DEV-068",
+    "title": "Implement lifecycle desktop UI",
+    "epic": "E6-Lifecycle",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-045",
+      "DEV-064",
+      "DEV-066"
+    ],
+    "status": "todo",
+    "path": "tasks/E6-Lifecycle/DEV-068.md"
+  },
+  {
+    "id": "DEV-069",
+    "title": "Implement lifecycle integration tests",
+    "epic": "E6-Lifecycle",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-064",
+      "DEV-065",
+      "DEV-066",
+      "DEV-067",
+      "DEV-068"
+    ],
+    "status": "todo",
+    "path": "tasks/E6-Lifecycle/DEV-069.md"
+  },
+  {
+    "id": "DEV-070",
+    "title": "Benchmark scanner",
+    "epic": "E7-Release",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-018",
+      "DEV-053"
+    ],
+    "status": "todo",
+    "path": "tasks/E7-Release/DEV-070.md"
+  },
+  {
+    "id": "DEV-071",
+    "title": "Complete security and recovery regression",
+    "epic": "E7-Release",
+    "storyPoints": 5,
+    "dependencies": [
+      "DEV-032",
+      "DEV-069"
+    ],
+    "status": "todo",
+    "path": "tasks/E7-Release/DEV-071.md"
+  },
+  {
+    "id": "DEV-072",
+    "title": "Prepare Windows installer and portable release",
+    "epic": "E7-Release",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-053",
+      "DEV-069"
+    ],
+    "status": "todo",
+    "path": "tasks/E7-Release/DEV-072.md"
+  },
+  {
+    "id": "DEV-073",
+    "title": "Complete user and contributor docs",
+    "epic": "E7-Release",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-053",
+      "DEV-069"
+    ],
+    "status": "todo",
+    "path": "tasks/E7-Release/DEV-073.md"
+  },
+  {
+    "id": "DEV-074",
+    "title": "Finalize release workflow and checksums",
+    "epic": "E7-Release",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-072"
+    ],
+    "status": "todo",
+    "path": "tasks/E7-Release/DEV-074.md"
+  },
+  {
+    "id": "DEV-075",
+    "title": "Complete v1 acceptance review",
+    "epic": "E7-Release",
+    "storyPoints": 3,
+    "dependencies": [
+      "DEV-070",
+      "DEV-071",
+      "DEV-072",
+      "DEV-073",
+      "DEV-074"
+    ],
+    "status": "todo",
+    "path": "tasks/E7-Release/DEV-075.md"
+  }
+]
