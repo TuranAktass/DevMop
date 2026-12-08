@@ -57,4 +57,12 @@
 - Windows junction fixture: passed locally; the walker did not enter the outside fixture, and fixture cleanup left its target intact.
 - Windows CI: pending next integration push.
 
-All filesystem tests added so far are pure domain tests; they do not touch developer projects or caches.
+Filesystem integration tests use only isolated temporary fixtures; they do not touch developer projects or caches.
+
+## DEV-009 (2026-12-08)
+
+- `dotnet restore DevMop.sln`: passed; all projects up to date.
+- `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors.
+- `dotnet test DevMop.sln --no-build`: 47 executed, 47 passed, 0 failed, 0 skipped across five test projects.
+- `git diff --check`: passed.
+- Windows CI: pending next integration push.

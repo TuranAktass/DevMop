@@ -33,6 +33,7 @@ public sealed class SafeDirectoryWalker
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
 
     public async IAsyncEnumerable<WalkRecord> WalkAsync(string rootPath, WalkLimits? limits = null,
+        Func<string, bool>? isExcluded = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -42,6 +43,7 @@ public sealed class SafeDirectoryWalker
             yield break;
         }
         root = Path.TrimEndingDirectorySeparator(root);
+        if (isExcluded?.Invoke(root) == true) yield break;
         var rootOutcome = await _fileSystem.GetEntryAsync(root, cancellationToken);
         if (!rootOutcome.IsSuccess)
         {
@@ -63,12 +65,13 @@ public sealed class SafeDirectoryWalker
         };
         var boundary = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
         await foreach (var record in WalkDirectoryAsync(root, boundary, 1, effectiveLimits,
-            visitedDirectories, cancellationToken))
+            visitedDirectories, isExcluded, cancellationToken))
             yield return record;
     }
 
     private async IAsyncEnumerable<WalkRecord> WalkDirectoryAsync(string directoryPath, string boundary,
         int depth, WalkLimits limits, HashSet<string> visitedDirectories,
+        Func<string, bool>? isExcluded,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var outcome in _fileSystem.EnumerateChildrenAsync(directoryPath, cancellationToken))
@@ -90,6 +93,7 @@ public sealed class SafeDirectoryWalker
                 yield return WalkRecord.Warning(entry.Path, ApplicationErrorCode.SafetyBlocked);
                 continue;
             }
+            if (isExcluded?.Invoke(canonical) == true) continue;
             if (entry.IsReparsePoint)
             {
                 yield return WalkRecord.Warning(entry.Path, ApplicationErrorCode.SafetyBlocked);
@@ -134,7 +138,7 @@ public sealed class SafeDirectoryWalker
             }
             yield return WalkRecord.Found(confirmed.Value);
             await foreach (var descendant in WalkDirectoryAsync(canonical, boundary, depth + 1,
-                limits, visitedDirectories, cancellationToken))
+                limits, visitedDirectories, isExcluded, cancellationToken))
                 yield return descendant;
         }
     }

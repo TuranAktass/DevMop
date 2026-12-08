@@ -75,3 +75,12 @@ Record each task's implementation, acceptance evidence, modified files, architec
 - Decision: traversal emits typed warning records for uncertainty instead of aborting the entire scan or treating unknown entries as safe. These scan checks do not authorize deletion.
 - Commit: `feat(DEV-008)` (see Git history).
 - Risks: malicious concurrent replacement between read-only checks remains possible; DEV-023 and execution-time safety tasks must fail closed before mutation. Windows CI for the junction fixture is pending the next push.
+
+## DEV-009 — Scan roots and exclusions
+
+- Implemented canonical root selection and literal absolute-path exclusions in `src/DevMop.Application/Discovery/ScanRootResolver.cs`; connected exclusion filtering to `SafeDirectoryWalker`; added six isolated tests in `tests/DevMop.Platform.Tests/ScanRootResolverTests.cs`.
+- Acceptance: overlapping roots collapse to one scan, while similarly prefixed sibling paths remain separate. Scan exclusions skip descendants before walker descent. Wildcard exclusions are rejected and junction roots fail closed. Cancellation is covered.
+- Verification: restore/build passed with 0 warnings/errors; 47 tests executed, 47 passed, 0 failed; `git diff --check` passed.
+- Decision: exclusions are canonical literal absolute paths; wildcard semantics are deferred until specified. Scan roots are checked for reparse ancestors using the read-only filesystem port. This scan policy does not authorize cleanup.
+- Commit: `feat(DEV-009)` (see Git history).
+- Risks: races after root validation remain possible; safety evaluation and execution-time revalidation are required before mutation.
