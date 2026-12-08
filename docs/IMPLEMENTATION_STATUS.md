@@ -2,7 +2,7 @@
 
 Source of truth for task completion: `tasks/backlog.json`. Update this page after each verified task.
 
-As of 2026-12-08: 6 of 75 tasks complete; 69 remain. E0 Foundation is locally verified. The current implementation is not a usable storage cleaner or v1.0 release.
+As of 2026-12-08: 7 of 75 tasks complete; 68 remain. E0 Foundation passed local and Windows CI verification. The current implementation is not a usable storage cleaner or v1.0 release.
 
 | Task | State | Evidence |
 | --- | --- | --- |
@@ -12,7 +12,8 @@ As of 2026-12-08: 6 of 75 tasks complete; 69 remain. E0 Foundation is locally ve
 | DEV-004 | done | Read-only discovery, safety, persistence and recovery ports; 20 total tests passed locally; commit `feat(DEV-004)` (see Git history). |
 | DEV-005 | done | Isolated temporary fixture helper and architecture assertions; 23 total tests passed locally; commit `test(DEV-005)` (see Git history). |
 | DEV-006 | done | Local settings, app data path and structured redacted logging; 30 total tests passed locally; commit `feat(DEV-006)` (see Git history). |
+| DEV-007 | done | Windows read-only filesystem metadata, enumeration and identity adapter; 36 total tests passed locally; commit `feat(DEV-007)` (see Git history). |
 
-Current active task: DEV-007 (platform filesystem abstraction). Other dependency-ready tasks include DEV-033 (global cache contracts), DEV-045 (Avalonia initialization) and DEV-054 (recovery manifest schema). Safety-sensitive implementation must follow its listed dependencies and fixture-only test policy.
+Current active task: DEV-008 (safe recursive enumerator). Other dependency-ready tasks include DEV-009 (scan roots/exclusions), DEV-020 (path boundary validation), DEV-021 (Git protection), DEV-023 (identity and reparse checks), DEV-027 (operation lock), DEV-033 (global cache contracts), DEV-045 (Avalonia initialization) and DEV-054 (recovery manifest schema). Safety-sensitive implementation must follow its listed dependencies and fixture-only test policy.
 
-Do not interpret a green test command as proof that tests executed; record counts. Check the E0 Windows CI run after pushing DEV-004 through DEV-006.
+Do not interpret a green test command as proof that tests executed; record counts. E0 Windows CI run `48128035339` passed with 30 executed tests. DEV-007 Windows CI remains pending its next push.

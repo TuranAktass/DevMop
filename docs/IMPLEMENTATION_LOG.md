@@ -56,4 +56,13 @@ Record each task's implementation, acceptance evidence, modified files, architec
 
 - All six E0 tasks are marked done after local verification. The complete solution builds with 0 warnings/errors and 30 tests pass.
 - The architecture test confirms Domain has no package references and production project references follow the defined layers. No scan or destructive runtime capability exists yet.
-- Windows CI for the E0 checkpoint remains to be checked after push.
+- Windows CI for the E0 checkpoint passed in run `48128035339` with 30 executed tests.
+
+## DEV-007 — Platform filesystem abstraction
+
+- Implemented `src/DevMop.Platform/Windows/WindowsFileSystemReader.cs`, `tests/DevMop.Platform.Tests/` and a solution entry.
+- Acceptance: Windows handle metadata exposes file identity, timestamps, logical size, unknown allocated size, directory kind and reparse flags. Missing paths and sharing violations return typed errors. Text reads are bounded to at most 1 MiB, use a handle opened without following the final reparse point, and support cancellation. Enumeration yields immediate children and per-entry outcomes.
+- Verification: restore and build passed with 0 warnings/errors; 36 tests executed, 36 passed, 0 failed; `git diff --check` passed. The first test run found a synchronous-handle/asynchronous-stream mismatch and a weak sharing test; both were corrected and the complete suite rerun.
+- Decision: Windows file index plus volume serial is the metadata identity; allocated size remains unknown until DEV-011. Non-Windows execution returns `Unsupported` rather than inventing identity.
+- Commit: `feat(DEV-007)` (see Git history).
+- Risks: ancestor link and time-of-check/time-of-use enforcement belong to DEV-023 and later safety revalidation. This adapter is read-only and does not authorize deletion.
