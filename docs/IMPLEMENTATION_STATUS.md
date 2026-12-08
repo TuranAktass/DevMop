@@ -2,7 +2,7 @@
 
 Source of truth for task completion: `tasks/backlog.json`. Update this page after each verified task.
 
-As of 2026-12-08: 7 of 75 tasks complete; 68 remain. E0 Foundation passed local and Windows CI verification. The current implementation is not a usable storage cleaner or v1.0 release.
+As of 2026-12-08: 8 of 75 tasks complete; 67 remain. E0 Foundation passed local and Windows CI verification. The current implementation is not a usable storage cleaner or v1.0 release.
 
 | Task | State | Evidence |
 | --- | --- | --- |
@@ -13,7 +13,8 @@ As of 2026-12-08: 7 of 75 tasks complete; 68 remain. E0 Foundation passed local 
 | DEV-005 | done | Isolated temporary fixture helper and architecture assertions; 23 total tests passed locally; commit `test(DEV-005)` (see Git history). |
 | DEV-006 | done | Local settings, app data path and structured redacted logging; 30 total tests passed locally; commit `feat(DEV-006)` (see Git history). |
 | DEV-007 | done | Windows read-only filesystem metadata, enumeration and identity adapter; 36 total tests passed locally; commit `feat(DEV-007)` (see Git history). |
+| DEV-008 | done | Streaming, bounded safe directory walker with a Windows junction escape fixture; 41 total tests passed locally; commit `feat(DEV-008)` (see Git history). |
 
-Current active task: DEV-008 (safe recursive enumerator). Other dependency-ready tasks include DEV-009 (scan roots/exclusions), DEV-020 (path boundary validation), DEV-021 (Git protection), DEV-023 (identity and reparse checks), DEV-027 (operation lock), DEV-033 (global cache contracts), DEV-045 (Avalonia initialization) and DEV-054 (recovery manifest schema). Safety-sensitive implementation must follow its listed dependencies and fixture-only test policy.
+Current active task: DEV-009 (scan roots and exclusions). Other dependency-ready tasks include DEV-011 (storage aggregation), DEV-020 (path boundary validation), DEV-021 (Git protection), DEV-023 (identity and reparse checks), DEV-027 (operation lock), DEV-033 (global cache contracts), DEV-045 (Avalonia initialization) and DEV-054 (recovery manifest schema). Safety-sensitive implementation must follow its listed dependencies and fixture-only test policy.
 
 Do not interpret a green test command as proof that tests executed; record counts. E0 Windows CI run `48128035339` passed with 30 executed tests. DEV-007 Windows CI remains pending its next push.

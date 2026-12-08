@@ -66,3 +66,12 @@ Record each task's implementation, acceptance evidence, modified files, architec
 - Decision: Windows file index plus volume serial is the metadata identity; allocated size remains unknown until DEV-011. Non-Windows execution returns `Unsupported` rather than inventing identity.
 - Commit: `feat(DEV-007)` (see Git history).
 - Risks: ancestor link and time-of-check/time-of-use enforcement belong to DEV-023 and later safety revalidation. This adapter is read-only and does not authorize deletion.
+
+## DEV-008 — Safe recursive enumerator
+
+- Implemented `src/DevMop.Application/Discovery/SafeDirectoryWalker.cs` and `tests/DevMop.Platform.Tests/SafeDirectoryWalkerTests.cs`, including a Windows junction fixture helper used only inside isolated temporary directories.
+- Acceptance: streamed entries are checked for root containment, final reparse points, repeated directory identities, invalid kinds, and a second metadata read before descent. Traversal is sequential with configurable depth and directory-count limits and propagates cancellation. An actual junction pointing to a separate fixture is skipped; cleanup leaves the target fixture intact.
+- Verification: restore and build passed with 0 warnings/errors; 41 tests executed, 41 passed, 0 failed; `git diff --check` passed.
+- Decision: traversal emits typed warning records for uncertainty instead of aborting the entire scan or treating unknown entries as safe. These scan checks do not authorize deletion.
+- Commit: `feat(DEV-008)` (see Git history).
+- Risks: malicious concurrent replacement between read-only checks remains possible; DEV-023 and execution-time safety tasks must fail closed before mutation. Windows CI for the junction fixture is pending the next push.
