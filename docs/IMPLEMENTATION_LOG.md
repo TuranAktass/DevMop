@@ -84,3 +84,12 @@ Record each task's implementation, acceptance evidence, modified files, architec
 - Decision: exclusions are canonical literal absolute paths; wildcard semantics are deferred until specified. Scan roots are checked for reparse ancestors using the read-only filesystem port. This scan policy does not authorize cleanup.
 - Commit: `feat(DEV-009)` (see Git history).
 - Risks: races after root validation remain possible; safety evaluation and execution-time revalidation are required before mutation.
+
+## DEV-010 — Project and workspace discovery
+
+- Implemented `src/DevMop.Application/Discovery/ProjectDiscovery.cs` and four isolated tests in `tests/DevMop.Platform.Tests/ProjectDiscoveryTests.cs`.
+- Acceptance: a mixed fixture yields two Git workspaces, three projects and four technology detections, including a nested Git workspace. Manifests inside dependency and generated-output directories do not create projects. Missing roots yield typed warnings; cancellation propagates.
+- Verification: restore/build passed with 0 warnings/errors; 51 tests executed, 51 passed, 0 failed; `git diff --check` passed.
+- Decision: detect projects from explicit manifest filenames and group each under its nearest Git marker, falling back to its scan root. Discovery is read-only; it does not infer cleanup eligibility. Dependencies and generated-output directories are pruned during discovery.
+- Commit: `feat(DEV-010)` (see Git history).
+- Risks: generic directory names such as `build`, `bin`, `obj` are pruned even if a user stores a distinct project within them. Worktree `.git` files are treated as workspace markers without reading their contents. Scope and marker policy may need refinement as provider integrations arrive.

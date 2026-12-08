@@ -66,3 +66,11 @@ Filesystem integration tests use only isolated temporary fixtures; they do not t
 - `dotnet test DevMop.sln --no-build`: 47 executed, 47 passed, 0 failed, 0 skipped across five test projects.
 - `git diff --check`: passed.
 - Windows CI: pending next integration push.
+
+## DEV-010 (2026-12-08)
+
+- `dotnet restore DevMop.sln`: passed; all projects up to date.
+- `dotnet build DevMop.sln --no-restore`: passed with 0 warnings and 0 errors.
+- `dotnet test DevMop.sln --no-build`: 51 executed, 51 passed, 0 failed, 0 skipped across five test projects.
+- `git diff --check`: passed.
+- DEV-007/008 Windows CI run `48152231787` passed with 41 executed tests, 0 failed. DEV-009/010 CI pending next push.
