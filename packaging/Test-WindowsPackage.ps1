@@ -30,6 +30,11 @@ $artifact = Join-Path $output 'generated.txt'
 [IO.File]::WriteAllText($projectFile, '<Project />')
 [IO.File]::WriteAllText($artifact, 'isolated build output')
 
+$response = & $cli scan --root
+if ($LASTEXITCODE -ne 2 -or ($response | ConvertFrom-Json).error -ne 'invalidInput') {
+    throw 'Packaged CLI did not report invalid scan arguments.'
+}
+
 $response = & $cli scan --root $workspace --json
 if ($LASTEXITCODE -ne 0) { throw 'Packaged CLI scan failed.' }
 $scan = $response | ConvertFrom-Json
@@ -43,10 +48,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Packaged CLI project inspection failed.' }
 $inspection = $response | ConvertFrom-Json
 if ($inspection.project.id -ne $id -or @($inspection.proposals.path) -notcontains $output) {
     throw 'Packaged CLI did not report the fixture build output.'
-}
-$response = & $cli scan --root
-if ($LASTEXITCODE -ne 2 -or ($response | ConvertFrom-Json).error -ne 'invalidInput') {
-    throw 'Packaged CLI did not report invalid scan arguments.'
 }
 
 $process = Start-Process -FilePath $desktop -ArgumentList @('--verify-startup', ('"{0}"' -f $state)) -WindowStyle Hidden -PassThru
