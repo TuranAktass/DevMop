@@ -19,47 +19,52 @@ public static class StorageAggregator
         IAsyncEnumerable<WalkRecord> records, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(records);
-        long logical = 0;
-        long uniqueLogical = 0;
-        long allocated = 0;
-        int fileEntries = 0;
-        bool allocatedKnown = true;
-        var identities = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var warnings = ImmutableArray.CreateBuilder<DiscoveryWarning>();
+        var counter = new StorageCounter();
 
         await foreach (var record in records.WithCancellation(cancellationToken))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (record.ErrorCode is { } error)
-            {
-                warnings.Add(new DiscoveryWarning(record.Path, error));
-                continue;
-            }
-            var entry = record.Entry;
-            if (entry?.Kind != FileSystemEntryKind.File) continue;
-            try
-            {
-                logical = checked(logical + entry.Size.LogicalBytes);
-                fileEntries = checked(fileEntries + 1);
-                var identity = entry.Fingerprint?.Identity;
-                if (string.IsNullOrWhiteSpace(identity))
-                {
-                    allocatedKnown = false;
-                    warnings.Add(new DiscoveryWarning(entry.Path, ApplicationErrorCode.Unavailable));
-                    continue;
-                }
-                if (!identities.Add(identity)) continue;
-                uniqueLogical = checked(uniqueLogical + entry.Size.LogicalBytes);
-                if (entry.Size.AllocatedBytes is { } bytes)
-                    allocated = checked(allocated + bytes);
-                else allocatedKnown = false;
-            }
+            try { counter.Observe(record); }
             catch (OverflowException)
             {
                 return Outcome<StorageAggregation>.Failure(ApplicationErrorCode.Unavailable);
             }
         }
-        return Outcome<StorageAggregation>.Success(new StorageAggregation(logical, uniqueLogical,
-            allocatedKnown ? allocated : null, fileEntries, identities.Count, warnings.ToImmutable()));
+        return Outcome<StorageAggregation>.Success(counter.Snapshot());
     }
+}
+
+internal sealed class StorageCounter
+{
+    private long _logical;
+    private long _uniqueLogical;
+    private long _allocated;
+    private int _fileEntries;
+    private bool _allocatedKnown = true;
+    private readonly HashSet<string> _identities = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ImmutableArray<DiscoveryWarning>.Builder _warnings = ImmutableArray.CreateBuilder<DiscoveryWarning>();
+
+    internal void Observe(WalkRecord record)
+    {
+        if (record.ErrorCode is { } error) _warnings.Add(new(record.Path, error));
+        else if (record.Entry is { Kind: FileSystemEntryKind.File } entry)
+        {
+            _logical = checked(_logical + entry.Size.LogicalBytes);
+            _fileEntries = checked(_fileEntries + 1);
+            var identity = entry.Fingerprint?.Identity;
+            if (string.IsNullOrWhiteSpace(identity))
+            {
+                _allocatedKnown = false;
+                _warnings.Add(new(entry.Path, ApplicationErrorCode.Unavailable));
+                return;
+            }
+            if (!_identities.Add(identity)) return;
+            _uniqueLogical = checked(_uniqueLogical + entry.Size.LogicalBytes);
+            if (entry.Size.AllocatedBytes is { } bytes) _allocated = checked(_allocated + bytes);
+            else _allocatedKnown = false;
+        }
+    }
+
+    internal StorageAggregation Snapshot() => new(_logical, _uniqueLogical, _allocatedKnown ? _allocated : null,
+        _fileEntries, _identities.Count, _warnings.ToImmutable());
 }

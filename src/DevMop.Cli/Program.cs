@@ -1,5 +1,6 @@
 using DevMop.Cli;
 using DevMop.Infrastructure.LocalData;
+using DevMop.Infrastructure.Persistence;
 using DevMop.Infrastructure.Processes;
 using DevMop.Platform.Windows;
 using DevMop.Providers.Recovery;
@@ -31,7 +32,10 @@ try
             ? await new RecoveryCommand(state, client).RunAsync(args, Console.Out, cancellation.Token)
             : await new LifecycleCommand(state, client).RunAsync(args, Console.Out, cancellation.Token);
     }
-    return await new ScanCommand(fileSystem)
+    var preferences = new SqliteStore(AppDataDirectory.GetDefaultPath());
+    if (args is ["discovery", ..])
+        return await DiscoverySettingsCommand.RunAsync(preferences, args, Console.Out, cancellation.Token);
+    return await new ScanCommand(fileSystem, preferences)
         .RunAsync(args, Environment.CurrentDirectory, Console.Out, Console.Error, cancellation.Token);
 }
 finally

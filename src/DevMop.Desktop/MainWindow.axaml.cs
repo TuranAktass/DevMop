@@ -23,4 +23,21 @@ public sealed partial class MainWindow : Window
         });
         if (folders.FirstOrDefault()?.TryGetLocalPath() is { } path) model.RootInput = path;
     }
+
+    private async void ExportScanReport(object? sender, RoutedEventArgs args)
+    {
+        if (DataContext is not WorkspaceViewModel model || !StorageProvider.CanSave) return;
+        await model.ExportScanReportAsync(async () =>
+        {
+            using var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export scan report",
+                SuggestedFileName = $"DevMop-scan-{DateTime.Now:yyyyMMdd-HHmmss}.zip",
+                DefaultExtension = "zip",
+                FileTypeChoices = [new FilePickerFileType("ZIP archive") { Patterns = ["*.zip"] }],
+                ShowOverwritePrompt = false
+            });
+            return file?.TryGetLocalPath();
+        });
+    }
 }

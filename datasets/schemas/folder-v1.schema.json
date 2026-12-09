@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevMop folder dataset row v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["featureSchemaVersion", "datasetVersion", "sampleId", "groupId", "features", "baseline", "legacyProject", "label", "provenance", "labelVerification"],
+  "properties": {
+    "featureSchemaVersion": {"const": 1},
+    "datasetVersion": {"type": "integer", "minimum": 1},
+    "sampleId": {"type": "string", "pattern": "^[a-fA-F0-9]{32}$"},
+    "groupId": {"type": "string", "pattern": "^[a-fA-F0-9]{32}$"},
+    "features": {"type": "array", "minItems": 25, "maxItems": 25, "items": {"type": "number"}},
+    "baseline": {"$ref": "#/$defs/classification"},
+    "legacyProject": {"type": "boolean"},
+    "label": {"anyOf": [{"$ref": "#/$defs/classification"}, {"type": "null"}]},
+    "provenance": {"enum": ["unlabeled", "humanVerified", "syntheticFixture", "deterministic", "heuristic"]},
+    "labelVerification": {"enum": ["unverified", "verified", "fixtureExpectation"]}
+  },
+  "$defs": {
+    "classification": {"enum": ["unknown", "projectRoot", "projectContainer", "sourceComponent", "testComponent", "toolComponent", "dependencyDirectory", "buildOutput", "generatedOutput", "benchmarkFixture", "linkedWorkingCopy", "userData"]}
+  }
+}

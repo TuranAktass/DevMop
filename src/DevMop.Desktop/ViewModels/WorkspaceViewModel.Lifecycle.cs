@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using DevMop.Application.Contracts;
+using DevMop.Application.Discovery;
 using DevMop.Application.Lifecycle;
 using DevMop.Domain;
 using DevMop.Platform.Windows;
@@ -10,6 +11,7 @@ public sealed partial class WorkspaceViewModel
 {
     private LifecycleReview? _lifecycleReview;
     private bool _lifecycleApproved;
+    private string? _lifecyclePath;
 
     public ICommand RefreshLifecycleCommand { get; private set; } = null!;
     public ICommand HibernateOutputsCommand { get; private set; } = null!;
@@ -22,16 +24,33 @@ public sealed partial class WorkspaceViewModel
     public string LifecycleDetails { get; private set; } = "";
     public string LifecyclePlanSummary { get; private set; } = "";
     public IReadOnlyList<string> LifecycleReviewPaths => _lifecycleReview?.ReviewPaths ?? [];
+    public IReadOnlyList<string> LifecyclePaths => SelectedProject is { } project
+        ? ProjectComponents.Select(component => component.Path).Prepend(project.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToArray() : [];
+    public string? SelectedLifecyclePath
+    {
+        get => _lifecyclePath;
+        set
+        {
+            if (!Set(ref _lifecyclePath, value)) return;
+            ClearLifecycleReview();
+            LifecycleSummary = value ?? "Select a physical project or component.";
+            Refresh(nameof(LifecycleSummary));
+        }
+    }
+
+    private Project? LifecycleTarget => SelectedProject is { } project && SelectedLifecyclePath is { } path &&
+        LifecyclePaths.Contains(path, StringComparer.OrdinalIgnoreCase)
+        ? new Project(ProjectDiscovery.IdentityForPath(path), project.WorkspaceId, path, Path.GetFileName(path)) : null;
 
     private void InitializeLifecycleCommands()
     {
         RefreshLifecycleCommand = Command(() => RunAsync(async token =>
         {
-            if (SelectedProject is { } project) await LoadLifecycleAsync(project.Id, token);
-        }), () => SelectedProject is not null);
-        HibernateOutputsCommand = Command(() => PlanLifecycleAsync(LifecycleOperationKind.Hibernate), () => SelectedProject is not null);
-        HibernateModelCommand = Command(() => PlanLifecycleAsync(LifecycleOperationKind.Hibernate, useModel: true), () => SelectedProject is not null);
-        WakeUpCommand = Command(() => PlanLifecycleAsync(LifecycleOperationKind.WakeUp), () => SelectedProject is not null);
+            if (LifecycleTarget is { } project) await LoadLifecycleAsync(project.Id, token);
+        }), () => LifecycleTarget is not null);
+        HibernateOutputsCommand = Command(() => PlanLifecycleAsync(LifecycleOperationKind.Hibernate), () => LifecycleTarget is not null);
+        HibernateModelCommand = Command(() => PlanLifecycleAsync(LifecycleOperationKind.Hibernate, useModel: true), () => LifecycleTarget is not null);
+        WakeUpCommand = Command(() => PlanLifecycleAsync(LifecycleOperationKind.WakeUp), () => LifecycleTarget is not null);
         ApplyLifecycleCommand = Command(() => RunAsync(async token =>
         {
             if (_lifecycleReview is not { } review || !LifecycleApproved) return;
@@ -45,7 +64,7 @@ public sealed partial class WorkspaceViewModel
 
     private Task PlanLifecycleAsync(LifecycleOperationKind kind, bool useModel = false) => RunAsync(async token =>
     {
-        if (SelectedProject is not { } project) return;
+        if (LifecycleTarget is not { } project) return;
         ClearLifecycleReview();
         Outcome<LifecycleReview> result;
         if (kind == LifecycleOperationKind.WakeUp)
@@ -119,7 +138,10 @@ public sealed partial class WorkspaceViewModel
     private void ChangeLifecycleProject()
     {
         ClearLifecycleReview();
-        LifecycleSummary = SelectedProject?.Path ?? "Select a scanned project.";
+        Refresh(nameof(LifecyclePaths));
+        var paths = LifecyclePaths;
+        SelectedLifecyclePath = paths.Count == 1 ? paths[0] : null;
+        LifecycleSummary = SelectedLifecyclePath ?? "Select a physical project or component.";
         LifecycleDetails = "";
         Refresh(nameof(LifecycleSummary), nameof(LifecycleDetails));
     }

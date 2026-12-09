@@ -17,7 +17,8 @@ public sealed class ProtectedDescendantPolicy
     private static readonly ImmutableHashSet<string> ProjectMarkers = ImmutableHashSet.Create(
         StringComparer.OrdinalIgnoreCase, "package.json", "pom.xml", "build.gradle", "build.gradle.kts",
         "settings.gradle", "settings.gradle.kts", "pyproject.toml", "requirements.txt", "Pipfile", "pubspec.yaml",
-        "Cargo.toml", "go.mod", "composer.json");
+        "Cargo.toml", "go.mod", "composer.json", "setup.py", "setup.cfg", "pnpm-workspace.yaml",
+        "lerna.json", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "project.pbxproj");
     private static readonly ImmutableHashSet<string> ProjectExtensions = ImmutableHashSet.Create(
         StringComparer.OrdinalIgnoreCase, ".csproj", ".fsproj", ".vbproj", ".sln", ".slnx");
 

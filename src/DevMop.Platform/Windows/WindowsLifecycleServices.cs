@@ -214,7 +214,7 @@ public sealed class WindowsLifecycleServices(string stateDirectory, ILifecycleSt
     {
         var registry = providers(scope, cancellationToken);
         if (!registry.IsSuccess) return Fail<ProjectScan>(registry.Error!);
-        var scan = await new ScanSessionRunner(_files).RunAsync(scope, registry.Value!, cancellationToken: cancellationToken);
+        var scan = await new ScanSessionRunner(_files).RunLegacyAsync(scope, registry.Value!, cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (scan.Status != ScanStatus.Completed) return Outcome<ProjectScan>.Failure(ApplicationErrorCode.Unavailable);
         var project = scan.Discovery.Projects.SingleOrDefault(item => item.Id == projectId);

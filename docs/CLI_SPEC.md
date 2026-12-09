@@ -8,7 +8,7 @@ devmop projects inspect ID --root PATH
 
 JSON stdout only; progress stderr. Apply requires explicit approval; --yes only for a valid reviewed plan. Exit codes: 0 success, 1 failure, 2 arguments, 3 partial, 4 safety, 5 stale plan, 6 lock, 7 recovery verification, 130 cancelled.
 
-The read-only scan commands accept repeatable `--root PATH` and `--exclude PATH` options. Relative paths resolve against the current directory and that directory is the default scan root. JSON is the default output. List and inspect rescan their chosen roots, and project IDs remain stable while the project path remains the same.
+The read-only scan commands accept repeatable `--root PATH` and `--exclude PATH` options. Relative paths resolve against the current directory and that directory is the default scan root. JSON is the default output. List and inspect rescan their chosen roots, and project IDs remain stable while their identity boundary remains the same. `projects inspect` includes physical component IDs for path-scoped lifecycle workflows. `scan` supports anonymized diagnostics, scan modes, dataset export and opt-in shadow inference. See [Discovery v2](DISCOVERY_V2_SPEC.md) for options and persistent corrections.
 
 ```text
 devmop cleanup plan --project ID --kind build-output --action permanent --root PATH

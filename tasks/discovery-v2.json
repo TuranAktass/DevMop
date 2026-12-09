@@ -1,0 +1,56 @@
+[
+  {
+    "id": "DV2-001", "epic": "Baseline", "dependencies": [], "status": "verified",
+    "objective": "Audit the working implementation and establish comparable measurements.",
+    "scope": "Existing source, documentation, history, Windows tests and isolated scan fixtures.",
+    "requirements": "Capture the starting CLI and establish phase, traversal, metadata and memory metrics.",
+    "acceptance": "Record tests, existing discovery causes and repeatable benchmark inputs.",
+    "verification": "Run solution tests and three 30,000-file scans. Record results in the final report.",
+    "safety": "Use isolated fixtures and preserve all pre-existing working tree changes."
+  },
+  {
+    "id": "DV2-002", "epic": "Discovery", "dependencies": ["DV2-001"], "status": "verified",
+    "objective": "Discover logical projects, working copies and components from folder evidence.",
+    "scope": "Deterministic providers, Git metadata, relationship graph and generated-directory classification.",
+    "requirements": "Group verified relationships, preserve unresolved candidates, expose explicit modes and retain storage coverage.",
+    "acceptance": "Mixed ecosystem fixtures report the expected groups, components and relationships.",
+    "verification": "Run Discovery v2 regression tests and compare against the archived baseline CLI.",
+    "safety": "Read bounded metadata inside observed scope and keep classification independent of cleanup."
+  },
+  {
+    "id": "DV2-003", "epic": "Scanning", "dependencies": ["DV2-001"], "status": "verified",
+    "objective": "Remove the duplicate root walk and make coverage and performance observable.",
+    "scope": "Scan aggregation, timings, operation counts, progress and structured diagnostics.",
+    "requirements": "Stream exact global storage and collect compact folder facts in one pass.",
+    "acceptance": "Hard-link accounting, scope and cancellation pass regression tests with recorded timing evidence.",
+    "verification": "Run security tests and compare benchmark durations, counts and accounting.",
+    "safety": "Use existing reparse checks, identity validation and the centralized executor."
+  },
+  {
+    "id": "DV2-004", "epic": "Presentation", "dependencies": ["DV2-002", "DV2-003"], "status": "verified",
+    "objective": "Expose hierarchy and persist user-defined boundaries.",
+    "scope": "Desktop, CLI, local settings and privacy-aware exports.",
+    "requirements": "Expose modes, corrections, evidence, sizes and scan issues through shared results.",
+    "acceptance": "Repeat scans apply durable corrections, and hosts preserve cleanup review semantics.",
+    "verification": "Run host, migration and diagnostic export regressions.",
+    "safety": "Keep presentation scope independent of cleanup authorization."
+  },
+  {
+    "id": "DV2-005", "epic": "Intelligence", "dependencies": ["DV2-002", "DV2-003"], "status": "experimental",
+    "objective": "Create versioned feature, dataset and optional CPU inference workflows.",
+    "scope": "Anonymous data, labeling, group-separated experiments, model validation and shadow scoring.",
+    "requirements": "Compare baselines and classical learners, document provenance and support abstention.",
+    "acceptance": "Training is reproducible and model load or prediction has no effect on deterministic results.",
+    "verification": "Run training on clearly labeled fixtures and test corrupt or incompatible model handling.",
+    "safety": "Keep scans local and omit raw names, paths, source and credentials from features."
+  },
+  {
+    "id": "DV2-006", "epic": "Verification", "dependencies": ["DV2-004", "DV2-005"], "status": "in-progress",
+    "objective": "Record acceptance evidence, limitations and integration status.",
+    "scope": "Specifications, ADR, benchmark, evaluation, model card, full tests and CI.",
+    "requirements": "Report actual measured results and independently evaluated model limitations.",
+    "acceptance": "Published conclusions distinguish delivered, experimental and blocked work.",
+    "verification": "Run builds, full and security test suites and inspect the Git checkpoint.",
+    "safety": "Keep local datasets, diagnostics and unrelated changes out of Git."
+  }
+]

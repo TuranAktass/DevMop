@@ -6,6 +6,7 @@ using DevMop.Application.Discovery;
 using DevMop.Application.Safety;
 using DevMop.Domain;
 using DevMop.Infrastructure.LocalData;
+using DevMop.Infrastructure.Intelligence;
 using DevMop.Infrastructure.Persistence;
 using DevMop.Infrastructure.Processes;
 using DevMop.Platform.Windows;
@@ -16,7 +17,12 @@ namespace DevMop.Desktop;
 
 public sealed record WorkspaceSettings(ImmutableArray<ScanRoot> Roots, ImmutableArray<ExclusionRule> Exclusions,
     AppSettings AppSettings);
-public sealed record DesktopScan(ScanScope Scope, ScanRunResult Result, ApplicationErrorCode? HistoryError);
+public sealed record DesktopScan(ScanScope Scope, ScanRunResult Result, ApplicationErrorCode? HistoryError)
+{
+    public ApplicationErrorCode? ModelError { get; init; }
+    public ImmutableDictionary<string, DiagnosticArtifactAssessment> ArtifactAssessments { get; init; } =
+        ImmutableDictionary.Create<string, DiagnosticArtifactAssessment>(StringComparer.OrdinalIgnoreCase);
+}
 public sealed record CandidateDetail(ArtifactProposal Proposal, SafetyAssessment Safety, StorageAggregation? Storage);
 public sealed record ProjectDetail(StorageAggregation? Storage, ImmutableArray<CandidateDetail> Candidates);
 
@@ -85,20 +91,32 @@ public sealed partial class DesktopWorkspace
         return settings.IsSuccess ? Outcome<bool>.Success(true) : Outcome<bool>.Failure(settings.Error!.Code);
     }
 
-    public async Task<Outcome<DesktopScan>> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellationToken)
+    public async Task<Outcome<DesktopScan>> ScanAsync(IProgress<ScanProgress> progress, CancellationToken cancellationToken,
+        string? suggestionModelPath = null)
     {
         var settings = await LoadSettingsAsync(cancellationToken);
         if (!settings.IsSuccess) return Outcome<DesktopScan>.Failure(settings.Error!.Code);
-        var scope = await Task.Run(async () => await new ScanRootResolver(_fileSystem).ResolveAsync(
+        var scope = await Task.Run(async () => await new ScanRootResolver(_fileSystem).ResolveForScanAsync(
             settings.Value!.Roots, settings.Value.Exclusions.Add(StateExclusion()), cancellationToken), cancellationToken);
         if (!scope.IsSuccess) return Outcome<DesktopScan>.Failure(scope.Error!.Code);
-        if (scope.Value!.Roots.IsEmpty) return Outcome<DesktopScan>.Failure(ApplicationErrorCode.MissingPath);
+        if (scope.Value!.Roots.IsEmpty && scope.Value.RootIssues.IsEmpty) return Outcome<DesktopScan>.Failure(ApplicationErrorCode.MissingPath);
         var providers = EcosystemProviderCatalog.Create(scope.Value, cancellationToken);
         if (!providers.IsSuccess) return Outcome<DesktopScan>.Failure(providers.Error!.Code);
-        var result = await new ScanSessionRunner(_fileSystem).RunAsync(scope.Value, providers.Value!, progress, cancellationToken);
-        var saved = await _store.SaveScanSummaryAsync(result, scope.Value.Roots.Length, CancellationToken.None);
-        return Outcome<DesktopScan>.Success(new(scope.Value, result, saved.Error?.Code));
+        var options = await _store.ReadDiscoveryPreferencesAsync(cancellationToken);
+        if (!options.IsSuccess) return Outcome<DesktopScan>.Failure(options.Error!.Code);
+        var loaded = string.IsNullOrWhiteSpace(suggestionModelPath) ? null :
+            await LinearFolderModel.LoadAsync(suggestionModelPath, cancellationToken);
+        var result = await new ScanSessionRunner(_fileSystem).RunWithDiscoveryAsync(scope.Value, providers.Value!,
+            options.Value! with { SuggestionEngine = loaded?.Value }, progress, cancellationToken);
+        var saved = await _store.SaveScanSummaryAsync(result, scope.Value.Roots.Length + scope.Value.RootIssues.Length, CancellationToken.None);
+        return Outcome<DesktopScan>.Success(new(scope.Value, result, saved.Error?.Code) { ModelError = loaded?.Error?.Code });
     }
+
+    public ValueTask<Outcome<DiscoveryOptions>> ReadDiscoveryPreferencesAsync(CancellationToken token) => _store.ReadDiscoveryPreferencesAsync(token);
+    public ValueTask<Outcome<bool>> SaveDiscoveryModeAsync(string path, DiscoveryMode mode, CancellationToken token) =>
+        _store.SaveDiscoveryModeAsync(path, mode, token);
+    public ValueTask<Outcome<bool>> SaveDiscoveryOverrideAsync(DiscoveryOverride correction, CancellationToken token) =>
+        _store.SaveDiscoveryOverrideAsync(correction, token);
 
     public Task<Outcome<ProjectDetail>> InspectProjectAsync(DesktopScan scan, Project project,
         CancellationToken cancellationToken = default) => Task.Run(async () =>
@@ -107,7 +125,8 @@ public sealed partial class DesktopWorkspace
         if (!settings.IsSuccess) return Outcome<ProjectDetail>.Failure(settings.Error!.Code);
         var safety = BuildCleanupServices(settings.Value!, cancellationToken);
         if (!safety.IsSuccess) return Outcome<ProjectDetail>.Failure(safety.Error!.Code);
-        var metrics = await MeasureAsync(project.Path, scan.Scope, cancellationToken);
+        var logical = scan.Result.Discovery.LogicalProjects.FirstOrDefault(group => group.ProjectId == project.Id);
+        var metrics = logical is null ? await MeasureAsync(project.Path, scan.Scope, cancellationToken) : null;
         var candidates = ImmutableArray.CreateBuilder<CandidateDetail>();
         foreach (var proposal in scan.Result.Proposals.Where(proposal => proposal.ProjectId == project.Id))
         {
@@ -118,7 +137,7 @@ public sealed partial class DesktopWorkspace
             var measured = await MeasureAsync(proposal.Path, scan.Scope, cancellationToken);
             candidates.Add(new CandidateDetail(proposal, disposition, measured.Value));
         }
-        return Outcome<ProjectDetail>.Success(new ProjectDetail(metrics.Value, candidates.ToImmutable()));
+        return Outcome<ProjectDetail>.Success(new ProjectDetail(metrics?.Value, candidates.ToImmutable()));
     }, cancellationToken);
 
     public Task<Outcome<PreparedCleanupPlan>> ReviewAsync(ImmutableArray<CleanupSelection> selections,

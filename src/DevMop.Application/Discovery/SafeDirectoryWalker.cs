@@ -19,6 +19,7 @@ public sealed record WalkLimits
 
 public sealed record WalkRecord(FileSystemEntry? Entry, ApplicationErrorCode? ErrorCode, string Path)
 {
+    public bool IsReparseSkip { get; init; }
     public bool IsEntry => Entry is not null;
     public static WalkRecord Found(FileSystemEntry entry) => new(entry, null, entry.Path);
     public static WalkRecord Warning(string path, ApplicationErrorCode code) => new(null, code, path);
@@ -34,7 +35,8 @@ public sealed class SafeDirectoryWalker
 
     public async IAsyncEnumerable<WalkRecord> WalkAsync(string rootPath, WalkLimits? limits = null,
         Func<string, bool>? isExcluded = null,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default,
+        Func<string, bool>? shouldDescend = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!TryCanonicalize(rootPath, out var root))
@@ -65,13 +67,13 @@ public sealed class SafeDirectoryWalker
         };
         var boundary = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
         await foreach (var record in WalkDirectoryAsync(root, boundary, 1, effectiveLimits,
-            visitedDirectories, isExcluded, cancellationToken))
+            visitedDirectories, isExcluded, shouldDescend, cancellationToken))
             yield return record;
     }
 
     private async IAsyncEnumerable<WalkRecord> WalkDirectoryAsync(string directoryPath, string boundary,
         int depth, WalkLimits limits, HashSet<string> visitedDirectories,
-        Func<string, bool>? isExcluded,
+        Func<string, bool>? isExcluded, Func<string, bool>? shouldDescend,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var outcome in _fileSystem.EnumerateChildrenAsync(directoryPath, cancellationToken))
@@ -88,7 +90,8 @@ public sealed class SafeDirectoryWalker
                 yield return WalkRecord.Warning(entry.Path, ApplicationErrorCode.InvalidInput);
                 continue;
             }
-            if (!canonical.StartsWith(boundary, StringComparison.OrdinalIgnoreCase))
+            if (!canonical.StartsWith(boundary, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(Path.GetDirectoryName(canonical), directoryPath, StringComparison.OrdinalIgnoreCase))
             {
                 yield return WalkRecord.Warning(entry.Path, ApplicationErrorCode.SafetyBlocked);
                 continue;
@@ -96,7 +99,7 @@ public sealed class SafeDirectoryWalker
             if (isExcluded?.Invoke(canonical) == true) continue;
             if (entry.IsReparsePoint)
             {
-                yield return WalkRecord.Warning(entry.Path, ApplicationErrorCode.SafetyBlocked);
+                yield return WalkRecord.Warning(entry.Path, ApplicationErrorCode.SafetyBlocked) with { IsReparseSkip = true };
                 continue;
             }
             if (entry.Kind == FileSystemEntryKind.File)
@@ -137,8 +140,9 @@ public sealed class SafeDirectoryWalker
                 continue;
             }
             yield return WalkRecord.Found(confirmed.Value);
+            if (shouldDescend?.Invoke(canonical) == false) continue;
             await foreach (var descendant in WalkDirectoryAsync(canonical, boundary, depth + 1,
-                limits, visitedDirectories, isExcluded, cancellationToken))
+                limits, visitedDirectories, isExcluded, shouldDescend, cancellationToken))
                 yield return descendant;
         }
     }

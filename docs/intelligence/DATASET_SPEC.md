@@ -1,0 +1,7 @@
+# Dataset specification
+
+Export JSONL with `--dataset`. Rows contain `featureSchemaVersion`, `datasetVersion`, anonymous `sampleId` and `groupId`, `features`, `baseline`, `legacyProject`, optional `label`, `provenance`, and `labelVerification`. `baseline` is a deterministic prediction and `legacyProject` is the previous marker rule applied to the same tree. Neither is ground truth. Use `humanVerified` for actual review and `syntheticFixture` for an explicit fixture expectation. Keep heuristic or derived labels distinct from these training inputs. Unreviewed rows stay `unlabeled`.
+
+Optional `--review-index` writes a separate private JSONL mapping from sample IDs to local folders. Review the folder once and write a label file keyed by sample ID. `label` merges reviewed decisions into a new file without another scan. A label row can supply an explicitly assigned anonymous `groupId` for copies or related fixture families across different exports.
+
+Git common directories, detected repositories or top-level containers determine per-export automatic group IDs. These are regenerated on each export. Partition by real repository or fixture family before scanning or recode group aliases locally before merging exports. Keep copies, worktrees and duplicated fixtures in a single partition. Synthetic results support regression checks. For an external structure corpus, select projects whose licenses allow sampling, retain source and license provenance separately, and run both splits locally. No external corpus was downloaded for the reported experiment.

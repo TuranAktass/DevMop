@@ -10,11 +10,14 @@ public sealed class ScanScope
 {
     public ImmutableArray<ResolvedScanRoot> Roots { get; }
     public ImmutableArray<string> ExcludedPaths { get; }
+    public ImmutableArray<ScanIssue> RootIssues { get; }
 
-    internal ScanScope(ImmutableArray<ResolvedScanRoot> roots, ImmutableArray<string> excludedPaths)
+    internal ScanScope(ImmutableArray<ResolvedScanRoot> roots, ImmutableArray<string> excludedPaths,
+        ImmutableArray<ScanIssue> rootIssues = default)
     {
         Roots = roots;
         ExcludedPaths = excludedPaths;
+        RootIssues = rootIssues.IsDefault ? [] : rootIssues;
     }
 
     public bool IsExcluded(string path)
@@ -22,13 +25,16 @@ public sealed class ScanScope
         try
         {
             var canonical = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-            return ExcludedPaths.Any(excluded => IsSameOrDescendant(canonical, excluded));
+            return IsExcludedCanonical(canonical);
         }
         catch (Exception exception) when (exception is ArgumentException or IOException)
         {
             return true;
         }
     }
+
+    internal bool IsExcludedCanonical(string path) =>
+        ExcludedPaths.Any(excluded => IsSameOrDescendant(path, excluded));
 
     internal static bool IsSameOrDescendant(string candidate, string parent) =>
         candidate.Equals(parent, StringComparison.OrdinalIgnoreCase) ||
@@ -44,13 +50,22 @@ public sealed class ScanRootResolver
         _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
 
     public async ValueTask<Outcome<ScanScope>> ResolveAsync(IEnumerable<ScanRoot> roots,
-        IEnumerable<ExclusionRule> exclusions, CancellationToken cancellationToken)
+        IEnumerable<ExclusionRule> exclusions, CancellationToken cancellationToken) =>
+        await ResolveCoreAsync(roots, exclusions, false, cancellationToken);
+
+    public ValueTask<Outcome<ScanScope>> ResolveForScanAsync(IEnumerable<ScanRoot> roots,
+        IEnumerable<ExclusionRule> exclusions, CancellationToken cancellationToken) =>
+        ResolveCoreAsync(roots, exclusions, true, cancellationToken);
+
+    private async ValueTask<Outcome<ScanScope>> ResolveCoreAsync(IEnumerable<ScanRoot> roots,
+        IEnumerable<ExclusionRule> exclusions, bool allowUnavailableRoots, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(roots);
         ArgumentNullException.ThrowIfNull(exclusions);
         cancellationToken.ThrowIfCancellationRequested();
 
         var normalizedRoots = new List<ResolvedScanRoot>();
+        var issues = ImmutableArray.CreateBuilder<ScanIssue>();
         foreach (var root in roots)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -59,7 +74,12 @@ public sealed class ScanRootResolver
             if (!TryNormalize(root.Path, out var path))
                 return Outcome<ScanScope>.Failure(ApplicationErrorCode.InvalidInput);
             var validation = await ValidateDirectoryPathAsync(_fileSystem, path, cancellationToken);
-            if (validation is not null) return Outcome<ScanScope>.Failure(validation.Value);
+            if (validation is { } error)
+            {
+                if (!allowUnavailableRoots) return Outcome<ScanScope>.Failure(error);
+                issues.Add(new(path, error, ScanIssueKind.CoverageIncomplete));
+                continue;
+            }
             normalizedRoots.Add(new ResolvedScanRoot(root.Id, path));
         }
 
@@ -79,8 +99,12 @@ public sealed class ScanRootResolver
             .OrderBy(root => root.Path.Length).ThenBy(root => root.Path, StringComparer.OrdinalIgnoreCase));
         var selectedExclusions = SelectNonOverlapping(normalizedExclusions
             .OrderBy(path => path.Length).ThenBy(path => path, StringComparer.OrdinalIgnoreCase));
+        foreach (var root in normalizedRoots.Where(root => selectedExclusions.Any(excluded => IsBelow(root.Path, excluded))))
+            issues.Add(new(root.Path, null, ScanIssueKind.UserExclusion));
         return Outcome<ScanScope>.Success(new ScanScope(selectedRoots.ToImmutableArray(),
-            selectedExclusions.ToImmutableArray()));
+            selectedExclusions.ToImmutableArray(), issues.ToImmutable()));
+
+        static bool IsBelow(string path, string ancestor) => ScanScope.IsSameOrDescendant(path, ancestor);
     }
 
     internal static async ValueTask<ApplicationErrorCode?> ValidateDirectoryPathAsync(

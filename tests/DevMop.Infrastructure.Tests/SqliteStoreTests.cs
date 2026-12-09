@@ -42,7 +42,7 @@ public sealed class SqliteStoreTests
         Assert.Equal(plan.Items[0].Safety.MinimumRisk, loaded.Items[0].Safety.MinimumRisk);
         Assert.Equal(CleanupPlanStatus.Approved, loaded.Status);
         Assert.Equal("wal", QueryDatabase(sandbox, "PRAGMA journal_mode;"));
-        Assert.Equal(6L, QueryDatabase(sandbox, "PRAGMA user_version;"));
+        Assert.Equal(7L, QueryDatabase(sandbox, "PRAGMA user_version;"));
     }
 
     [Fact]

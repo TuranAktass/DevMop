@@ -27,6 +27,24 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
     private OperationHistoryEntry? _selectedOperation;
     private string _rootInput = "";
     private string _filter = "";
+    private string _projectTechnology = "";
+    private string _minimumProjectMiB = "";
+    private string _minimumArtifactMiB = "";
+    private string _suggestionModelPath = "";
+    private string _correctionPath = "";
+    private string _correctionTarget = "";
+    private DiscoveryCorrection _correction;
+    private DiscoveryMode _rootMode;
+    private DiscoveryOptions _discoveryPreferences = new();
+    private bool _ambiguousOnly;
+    private bool _copiesOnly;
+    private bool _generatedOnly;
+    private bool _regenerableOnly;
+    private Dictionary<Guid, LogicalProject> _groups = [];
+    private Dictionary<Guid, string[]> _technologies = [];
+    private HashSet<Guid> _regenerable = [];
+    private Dictionary<Guid, long> _artifactBytes = [];
+    private HashSet<Guid> _generated = [];
     private string _settingsThreshold = "100";
     private string _exclusionText = "";
     private bool _acknowledged;
@@ -39,6 +57,8 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
         _workspace = workspace;
         AddRootCommand = Command(AddRootAsync, () => !string.IsNullOrWhiteSpace(RootInput));
         RemoveRootCommand = Command(RemoveRootAsync, () => SelectedRoot is not null);
+        SaveDiscoveryModeCommand = Command(SaveDiscoveryModeAsync, () => SelectedRoot is not null);
+        SaveDiscoveryCorrectionCommand = Command(SaveDiscoveryCorrectionAsync, () => !string.IsNullOrWhiteSpace(CorrectionPath));
         ScanCommand = Command(ScanAsync, () => Roots.Count > 0);
         InspectProjectCommand = Command(InspectProjectAsync, () => SelectedProject is not null && _scan is not null);
         ReviewCommand = Command(ReviewAsync, () => Candidates.Any(candidate => candidate.IsSelected));
@@ -63,6 +83,8 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
 
     public ICommand AddRootCommand { get; }
     public ICommand RemoveRootCommand { get; }
+    public ICommand SaveDiscoveryModeCommand { get; }
+    public ICommand SaveDiscoveryCorrectionCommand { get; }
     public ICommand ScanCommand { get; }
     public ICommand InspectProjectCommand { get; }
     public ICommand ReviewCommand { get; }
@@ -78,10 +100,21 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
 
     public bool Busy => _active is not null;
     public bool CanEdit => !Busy;
+    public bool CanExportScanReport => !Busy && _scan is not null;
     public bool HasReview => _review is not null;
     public int SelectedTab { get => _tab; set => Set(ref _tab, value); }
     public string RootInput { get => _rootInput; set { if (Set(ref _rootInput, value)) UpdateCommands(); } }
-    public ScanRoot? SelectedRoot { get => _selectedRoot; set { if (Set(ref _selectedRoot, value)) UpdateCommands(); } }
+    public ScanRoot? SelectedRoot
+    {
+        get => _selectedRoot;
+        set
+        {
+            if (!Set(ref _selectedRoot, value)) return;
+            SelectedDiscoveryMode = _discoveryPreferences.RootModes.FirstOrDefault(mode =>
+                mode.Path.Equals(value?.Path, StringComparison.OrdinalIgnoreCase))?.Mode ?? DiscoveryMode.SmartDiscovery;
+            UpdateCommands();
+        }
+    }
     public Project? SelectedProject
     {
         get => _selectedProject;
@@ -89,8 +122,13 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
         {
             if (!Set(ref _selectedProject, value)) return;
             Candidates = [];
-            ProjectSummary = value?.Path ?? "Select a project to inspect.";
-            Refresh(nameof(Candidates), nameof(ProjectSummary));
+            var group = value is null ? null : _groups.GetValueOrDefault(value.Id);
+            ProjectSummary = group is null ? value?.Path ?? "Select a project to inspect." :
+                $"{value!.DisplayName} · {Bytes(group.LogicalBytes)} · {group.Components.Length} components · {group.WorkingCopies.Length} working copies" +
+                $"\n{string.Join(", ", _technologies.GetValueOrDefault(value.Id, []))}" +
+                (group.Ambiguous ? "\nGrouping needs review" : "");
+            CorrectionPath = value?.Path ?? "";
+            Refresh(nameof(Candidates), nameof(ProjectSummary), nameof(ProjectComponents), nameof(ProjectCopies), nameof(ProjectEvidence));
             InvalidateReview();
             ChangeLifecycleProject();
         }
@@ -107,6 +145,20 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
         set { if (Set(ref _filter, value)) Refresh(nameof(Projects)); }
     }
     public string ThresholdMiB { get => _settingsThreshold; set => Set(ref _settingsThreshold, value); }
+    public string SuggestionModelPath { get => _suggestionModelPath; set => Set(ref _suggestionModelPath, value); }
+    public string CorrectionPath { get => _correctionPath; set { if (Set(ref _correctionPath, value)) UpdateCommands(); } }
+    public string CorrectionTarget { get => _correctionTarget; set => Set(ref _correctionTarget, value); }
+    public DiscoveryCorrection SelectedCorrection { get => _correction; set => Set(ref _correction, value); }
+    public DiscoveryMode SelectedDiscoveryMode { get => _rootMode; set => Set(ref _rootMode, value); }
+    public IReadOnlyList<DiscoveryMode> DiscoveryModes { get; } = Enum.GetValues<DiscoveryMode>();
+    public IReadOnlyList<DiscoveryCorrection> DiscoveryCorrections { get; } = Enum.GetValues<DiscoveryCorrection>();
+    public string ProjectTechnology { get => _projectTechnology; set { if (Set(ref _projectTechnology, value)) Refresh(nameof(Projects)); } }
+    public string MinimumProjectMiB { get => _minimumProjectMiB; set { if (Set(ref _minimumProjectMiB, value)) Refresh(nameof(Projects)); } }
+    public string MinimumArtifactMiB { get => _minimumArtifactMiB; set { if (Set(ref _minimumArtifactMiB, value)) Refresh(nameof(Projects)); } }
+    public bool AmbiguousOnly { get => _ambiguousOnly; set { if (Set(ref _ambiguousOnly, value)) Refresh(nameof(Projects)); } }
+    public bool CopiesOnly { get => _copiesOnly; set { if (Set(ref _copiesOnly, value)) Refresh(nameof(Projects)); } }
+    public bool GeneratedOnly { get => _generatedOnly; set { if (Set(ref _generatedOnly, value)) Refresh(nameof(Projects)); } }
+    public bool RegenerableOnly { get => _regenerableOnly; set { if (Set(ref _regenerableOnly, value)) Refresh(nameof(Projects)); } }
     public string ExclusionText { get => _exclusionText; set => Set(ref _exclusionText, value); }
     public CleanupAction SelectedAction
     {
@@ -116,7 +168,19 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
     public bool Acknowledged { get => _acknowledged; set { if (Set(ref _acknowledged, value)) UpdateCommands(); } }
 
     public IReadOnlyList<ScanRoot> Roots { get; private set; } = [];
-    public IEnumerable<Project> Projects => _projects.Where(project => project.Path.Contains(ProjectFilter, StringComparison.OrdinalIgnoreCase));
+    public IEnumerable<Project> Projects => _projects.Where(project =>
+        project.Path.Contains(ProjectFilter, StringComparison.OrdinalIgnoreCase) &&
+        (string.IsNullOrWhiteSpace(ProjectTechnology) || _technologies.GetValueOrDefault(project.Id, [])
+            .Any(technology => technology.Contains(ProjectTechnology, StringComparison.OrdinalIgnoreCase))) &&
+        (!AmbiguousOnly || _groups.GetValueOrDefault(project.Id)?.Ambiguous == true) &&
+        (!CopiesOnly || _groups.GetValueOrDefault(project.Id)?.WorkingCopies.Any(copy => copy.Linked) == true) &&
+        (!GeneratedOnly || _generated.Contains(project.Id)) && (!RegenerableOnly || _regenerable.Contains(project.Id)) &&
+        (_groups.GetValueOrDefault(project.Id)?.LogicalBytes ?? 0) >= MinimumBytes(MinimumProjectMiB) &&
+        _artifactBytes.GetValueOrDefault(project.Id) >= MinimumBytes(MinimumArtifactMiB));
+    public IEnumerable<ProjectComponent> ProjectComponents => SelectedProject is { } project ? _groups.GetValueOrDefault(project.Id)?.Components ?? [] : [];
+    public IEnumerable<WorkingCopy> ProjectCopies => SelectedProject is { } project ? _groups.GetValueOrDefault(project.Id)?.WorkingCopies ?? [] : [];
+    public string ProjectEvidence => SelectedProject is { } project ? string.Join("\n", _groups.GetValueOrDefault(project.Id)?.Evidence ?? []) : "";
+    public string IntelligenceSummary { get; private set; } = "";
     public IReadOnlyList<CandidateRow> Candidates { get; private set; } = [];
     public IReadOnlyList<GlobalCacheLocation> Caches { get; private set; } = [];
     public IReadOnlyList<LargeFileRow> LargeFiles { get; private set; } = [];
@@ -140,6 +204,8 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
     public Task InitializeAsync() => RunAsync(async token =>
     {
         await LoadSettingsCoreAsync(token);
+        var discovery = await _workspace.ReadDiscoveryPreferencesAsync(token);
+        if (discovery.IsSuccess) _discoveryPreferences = discovery.Value!;
         var reconciled = await _workspace.ReconcileAsync(token);
         if (!reconciled.IsSuccess && reconciled.Error!.Code != ApplicationErrorCode.Conflict)
             ShowError("Recover unfinished operation history", reconciled.Error.Code);
@@ -186,19 +252,70 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
                 Refresh(nameof(LastWarning));
             }
         });
-        var result = await _workspace.ScanAsync(progress, token);
+        var result = await _workspace.ScanAsync(progress, token, SuggestionModelPath);
         if (!result.IsSuccess) { ShowError("Scan", result.Error!.Code); return; }
         _scan = result.Value!;
         SelectedProject = null;
         _projects = _scan.Result.Discovery.Projects;
+        _groups = _scan.Result.Discovery.LogicalProjects.ToDictionary(group => group.ProjectId);
+        _technologies = _scan.Result.Discovery.Technologies.GroupBy(technology => technology.ProjectId)
+            .ToDictionary(group => group.Key, group => group.Select(technology => technology.Name).ToArray());
+        _regenerable = _scan.Result.Proposals.Where(proposal => proposal.Recoverability == Recoverability.Regenerable)
+            .Select(proposal => proposal.ProjectId).ToHashSet();
+        var observed = _scan.Result.ArtifactStorage.ToDictionary(artifact => artifact.Path, StringComparer.OrdinalIgnoreCase);
+        _artifactBytes = _scan.Result.Proposals.Where(proposal => proposal.Recoverability == Recoverability.Regenerable)
+            .GroupBy(proposal => proposal.ProjectId).ToDictionary(group => group.Key,
+                group => group.Max(proposal => observed.GetValueOrDefault(proposal.Path)?.ObservedLogicalBytes ?? 0));
+        var copyOwners = _groups.Values.SelectMany(group => group.WorkingCopies.Select(copy => (copy.Path, group.ProjectId)))
+            .ToLookup(item => item.Path, item => item.ProjectId, StringComparer.OrdinalIgnoreCase);
+        _generated = [];
+        foreach (var decision in _scan.Result.Discovery.FolderDecisions.Where(decision => decision.Classification is
+            FolderClassification.GeneratedOutput or FolderClassification.BuildOutput or FolderClassification.BenchmarkFixture))
+        {
+            for (string? path = decision.Path; path is not null; path = Path.GetDirectoryName(path))
+            {
+                if (!copyOwners.Contains(path)) continue;
+                _generated.UnionWith(copyOwners[path]);
+                break;
+            }
+        }
+        IntelligenceSummary = _scan.ModelError is { } modelError ? $"Suggestion model unavailable ({modelError})" :
+            _scan.Result.SuggestionModelVersion is null ? "" :
+                $"Shadow model {_scan.Result.SuggestionModelVersion} · {_scan.Result.Suggestions.Count(item => item.Prediction is not null)} suggestions · {_scan.Result.Suggestions.Count(item => item.Disagrees)} disagreements";
         var storage = _scan.Result.Storage;
         LogicalSize = Bytes(storage?.LogicalBytes);
         AllocatedSize = Bytes(storage?.AllocatedBytes);
         ProjectCount = _projects.Length.ToString(CultureInfo.InvariantCulture);
         ScanSummary = $"{_scan.Result.Status} · {_scan.Result.Proposals.Length} proposals · {_scan.Result.Warnings.Length} warnings";
         SetStatus(_scan.HistoryError is { } error ? $"Scan results retained for this session. History: {error}." : ScanSummary);
-        Refresh(nameof(Projects), nameof(LogicalSize), nameof(AllocatedSize), nameof(ProjectCount), nameof(ScanSummary));
+        Refresh(nameof(Projects), nameof(LogicalSize), nameof(AllocatedSize), nameof(ProjectCount), nameof(ScanSummary), nameof(IntelligenceSummary));
         await RefreshHistoryCoreAsync(CancellationToken.None);
+    });
+
+    public Task ExportScanReportAsync(Func<Task<string?>> chooseDestination) => RunAsync(async token =>
+    {
+        if (_scan is not { } scan) return;
+        try
+        {
+            var destination = await chooseDestination();
+            token.ThrowIfCancellationRequested();
+            if (destination is null) return;
+            var result = await ScanReportExporter.SaveAsync(scan, destination, token);
+            if (result.IsSuccess)
+                SetStatus($"Scan report saved: {Path.GetFileName(destination)}");
+            else if (result.Error!.Code == ApplicationErrorCode.Conflict)
+                SetStatus("The export file already exists. Choose a new filename.");
+            else
+                ShowError("Export scan report", result.Error.Code);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            ShowError("Export scan report", ApplicationErrorCode.AccessDenied);
+        }
+        catch (IOException)
+        {
+            ShowError("Export scan report", ApplicationErrorCode.IoFailure);
+        }
     });
 
     public Task InspectProjectAsync() => RunAsync(async token =>
@@ -210,11 +327,41 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
         if (project != SelectedProject) return;
         if (!result.IsSuccess) { ShowError("Inspect project", result.Error!.Code); return; }
         var detail = result.Value!;
+        _scan = _scan with { ArtifactAssessments = _scan.ArtifactAssessments.SetItems(detail.Candidates.Select(candidate =>
+            KeyValuePair.Create(candidate.Proposal.Path, new DiagnosticArtifactAssessment(candidate.Safety, candidate.Storage?.AllocatedBytes)))) };
         Candidates = detail.Candidates.Select(candidate => new CandidateRow(candidate, InvalidateReview)).ToArray();
-        ProjectSummary = $"{project.Path}\nLogical {Bytes(detail.Storage?.LogicalBytes)} · Allocated {Bytes(detail.Storage?.AllocatedBytes)}";
+        var group = _groups.GetValueOrDefault(project.Id);
+        var largestEligible = detail.Candidates.Where(candidate => candidate.Safety.Disposition == SafetyDisposition.Eligible)
+            .Select(candidate => candidate.Storage?.AllocatedBytes).Max();
+        ProjectSummary = $"{project.Path}\nLogical {Bytes(group?.LogicalBytes ?? detail.Storage?.LogicalBytes)} · {group?.Components.Length ?? 0} components" +
+            $"\n{Candidates.Count(candidate => candidate.Eligible)} eligible · {Candidates.Count(candidate => !candidate.Eligible)} restricted" +
+            (largestEligible is null ? "" : $" · Largest eligible artifact allocated {Bytes(largestEligible)}");
         Refresh(nameof(Candidates), nameof(ProjectSummary));
         SetStatus($"{Candidates.Count} cleanup candidates assessed.");
     });
+
+    private Task SaveDiscoveryModeAsync() => RunAsync(async token =>
+    {
+        if (SelectedRoot is not { } root) return;
+        var saved = await _workspace.SaveDiscoveryModeAsync(root.Path, SelectedDiscoveryMode, token);
+        if (!saved.IsSuccess) { ShowError("Discovery mode", saved.Error!.Code); return; }
+        var settings = await _workspace.ReadDiscoveryPreferencesAsync(token);
+        if (settings.IsSuccess) _discoveryPreferences = settings.Value!;
+        InvalidateReview();
+        SetStatus("Discovery mode saved. Scan to apply it.");
+    });
+
+    private Task SaveDiscoveryCorrectionAsync() => RunAsync(async token =>
+    {
+        var target = SelectedCorrection is DiscoveryCorrection.Associate or DiscoveryCorrection.Merge ? CorrectionTarget.Trim() : null;
+        var saved = await _workspace.SaveDiscoveryOverrideAsync(new(CorrectionPath.Trim(), SelectedCorrection, target), token);
+        if (!saved.IsSuccess) { ShowError("Discovery correction", saved.Error!.Code); return; }
+        InvalidateReview();
+        SetStatus("Discovery correction saved. Scan to apply it.");
+    });
+
+    private static long MinimumBytes(string value) => long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var size) &&
+        size <= long.MaxValue / (1024 * 1024) ? size * 1024 * 1024 : 0;
 
     public Task ReviewAsync() => RunAsync(async token =>
     {
@@ -350,14 +497,14 @@ public sealed partial class WorkspaceViewModel : INotifyPropertyChanged
         if (Busy) return;
         using var active = new CancellationTokenSource();
         _active = active;
-        Refresh(nameof(Busy), nameof(CanEdit));
+        Refresh(nameof(Busy), nameof(CanEdit), nameof(CanExportScanReport));
         UpdateCommands();
         try { await work(active.Token); }
         catch (OperationCanceledException) when (active.IsCancellationRequested) { SetStatus("Cancelled."); }
         finally
         {
             _active = null;
-            Refresh(nameof(Busy), nameof(CanEdit));
+            Refresh(nameof(Busy), nameof(CanEdit), nameof(CanExportScanReport));
             UpdateCommands();
         }
     }

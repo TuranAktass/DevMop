@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -222,16 +223,20 @@ public sealed class WindowsFileSystemReader : IReadOnlyFileSystem, ICleanupIdent
             try
             {
                 await using var stream = new FileStream(handle, FileAccess.Read, 4096, isAsync: true);
-                var buffer = new byte[maxBytes + 1];
-                int total = 0;
-                while (total < buffer.Length)
+                var buffer = ArrayPool<byte>.Shared.Rent(maxBytes + 1);
+                try
                 {
-                    int read = await stream.ReadAsync(buffer.AsMemory(total), cancellationToken);
-                    if (read == 0) break;
-                    total += read;
+                    int total = 0;
+                    while (total <= maxBytes)
+                    {
+                        int read = await stream.ReadAsync(buffer.AsMemory(total, maxBytes + 1 - total), cancellationToken);
+                        if (read == 0) break;
+                        total += read;
+                    }
+                    if (total > maxBytes) return Outcome<string>.Failure(ApplicationErrorCode.InvalidInput);
+                    return Outcome<string>.Success(new UTF8Encoding(false, true).GetString(buffer, 0, total));
                 }
-                if (total > maxBytes) return Outcome<string>.Failure(ApplicationErrorCode.InvalidInput);
-                return Outcome<string>.Success(new UTF8Encoding(false, true).GetString(buffer, 0, total));
+                finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
             }
             catch (OperationCanceledException) { throw; }
             catch (DecoderFallbackException) { return Outcome<string>.Failure(ApplicationErrorCode.InvalidInput); }

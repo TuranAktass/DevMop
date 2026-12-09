@@ -7,7 +7,7 @@ namespace DevMop.Infrastructure.Persistence;
 /// <summary>Owns the local SQLite schema and connection settings for DevMop state.</summary>
 public sealed partial class SqliteStore
 {
-    private const int SchemaVersion = 6;
+    private const int SchemaVersion = 7;
     private const int BusyTimeoutSeconds = 3;
     private readonly string _directory;
     private readonly string _databasePath;
@@ -140,7 +140,12 @@ public sealed partial class SqliteStore
                 hibernate_id TEXT REFERENCES lifecycle_reviews(id), review TEXT NOT NULL);
             CREATE INDEX lifecycle_reviews_by_project ON lifecycle_reviews(project_id,kind,hibernate_id);
             """);
-        Execute(connection, transaction, "PRAGMA user_version = 6;");
+        if (version < 7) Execute(connection, transaction, """
+            CREATE TABLE discovery_roots (path_key TEXT PRIMARY KEY, path TEXT NOT NULL, mode INTEGER NOT NULL);
+            CREATE TABLE discovery_overrides (path_key TEXT PRIMARY KEY, path TEXT NOT NULL,
+                correction INTEGER NOT NULL, project_path TEXT);
+            """);
+        Execute(connection, transaction, "PRAGMA user_version = 7;");
         transaction.Commit();
         return null;
 

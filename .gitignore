@@ -424,3 +424,11 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Local discovery and training data
+/datasets/local/
+/models/local/
+*.devmop-dataset.jsonl
+*.devmop-review.jsonl
+*.devmop-report.zip
+/src/graphify-out/

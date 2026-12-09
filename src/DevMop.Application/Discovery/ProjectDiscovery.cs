@@ -13,7 +13,12 @@ public sealed record DiscoveryResult(
     ImmutableArray<Workspace> Workspaces,
     ImmutableArray<Project> Projects,
     ImmutableArray<ProjectTechnology> Technologies,
-    ImmutableArray<DiscoveryWarning> Warnings);
+    ImmutableArray<DiscoveryWarning> Warnings)
+{
+    public ImmutableArray<LogicalProject> LogicalProjects { get; init; } = [];
+    public ImmutableArray<ProjectLink> Relationships { get; init; } = [];
+    public ImmutableArray<FolderDecision> FolderDecisions { get; init; } = [];
+}
 
 /// <summary>Read-only identification of Git workspaces and manifest-bearing projects.</summary>
 public sealed class ProjectDiscovery(SafeDirectoryWalker walker)

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/DevMop.Infrastructure/DevMop.Infrastructure.csproj" />
+    <PackageReference Include="Microsoft.ML" VersionOverride="5.0.0" />
+    <PackageReference Include="Microsoft.ML.FastTree" VersionOverride="5.0.0" />
+    <PackageReference Include="Microsoft.ML.LightGbm" VersionOverride="5.0.0" />
+  </ItemGroup>
+</Project>
