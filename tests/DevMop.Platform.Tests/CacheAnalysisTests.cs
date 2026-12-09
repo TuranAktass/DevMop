@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using DevMop.Application.Analysis;
 using DevMop.Application.Contracts;
@@ -172,12 +174,19 @@ public sealed class CacheAnalysisTests
 
         sandbox.WriteFile("data/stall-probe");
         Assert.Equal(ApplicationErrorCode.Unavailable, (await runner.RunAsync(ToolProbe.NuGetLocations)).Error?.Code);
-        using (var released = File.Open(probe, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-            Assert.True(released.CanWrite);
+        var probeId = int.Parse(File.ReadAllText(sandbox.Resolve("data/probe.pid")), CultureInfo.InvariantCulture);
+        using var stoppedProbe = LookupProcess(probeId);
+        Assert.True(stoppedProbe is null || stoppedProbe.HasExited);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await runner.RunAsync(ToolProbe.NuGetLocations, cancellation.Token));
+    }
+
+    private static Process? LookupProcess(int id)
+    {
+        try { return Process.GetProcessById(id); }
+        catch (ArgumentException) { return null; }
     }
 
     private static string CopyProbe(TempSandbox sandbox)

@@ -308,6 +308,25 @@ public sealed class DiscoveryV2Tests
         Assert.Equal(1, result.Storage.FileEntries);
     }
 
+    [Fact]
+    public async Task RejectingASuggestionPreservesAnIndependentBoundaryCorrection()
+    {
+        using var sandbox = new TempSandbox();
+        var root = sandbox.CreateDirectory("workspace");
+        var folder = sandbox.CreateDirectory("workspace/manual");
+        var state = sandbox.CreateDirectory("state");
+        var store = new SqliteStore(state);
+        Assert.True((await store.SaveDiscoveryOverrideAsync(new(folder, DiscoveryCorrection.ProjectRoot))).IsSuccess);
+        Assert.True((await store.SaveDiscoveryOverrideAsync(new(folder, DiscoveryCorrection.RejectSuggestion))).IsSuccess);
+        var options = (await new SqliteStore(state).ReadDiscoveryPreferencesAsync()).Value!;
+        Assert.Equal(2, options.Overrides.Length);
+        var result = await ScanAsync(root, options with { SuggestionEngine = new ConstantFolderModel() });
+        Assert.Equal(folder, Assert.Single(result.Discovery.Projects).Path);
+        Assert.DoesNotContain(result.SampleReferences, sample => sample.Path == folder);
+        Assert.True((await store.RemoveDiscoveryOverrideAsync(folder)).IsSuccess);
+        Assert.Empty((await store.ReadDiscoveryPreferencesAsync()).Value!.Overrides);
+    }
+
     private static void MakeGit(TempSandbox sandbox, string path)
     {
         sandbox.CreateDirectory($"{path}/.git/objects");
@@ -336,6 +355,12 @@ public sealed class DiscoveryV2Tests
     {
         public float MinimumScore => .8f;
         public float? Score(RelationshipFeatures features) => features.SharedTechnology ? score : null;
+    }
+
+    private sealed class ConstantFolderModel : IFolderSuggestionEngine
+    {
+        public string ModelVersion => "fixture";
+        public FolderPrediction? Predict(ImmutableArray<float> features) => new(FolderClassification.Unknown, .9f, .8f);
     }
 
     private sealed class CancelAfterFirstChild(CancellationTokenSource cancellation) : IReadOnlyFileSystem

@@ -20,14 +20,20 @@ internal sealed class FolderDiscoveryEngine(IReadOnlyFileSystem files, ScanScope
         var start = Stopwatch.GetTimestamp();
         inventory.Summarize(token);
         var overrides = new Dictionary<string, DiscoveryOverride>(Paths);
+        var rejected = new HashSet<string>(Paths);
         foreach (var correction in options.Overrides)
-            if (ProjectPathResolver.TryNormalizeProjectPath(correction.Path, out var path)) overrides[path] = correction;
+        {
+            if (!ProjectPathResolver.TryNormalizeProjectPath(correction.Path, out var path)) continue;
+            if (correction.Correction == DiscoveryCorrection.RejectSuggestion) rejected.Add(path);
+            else overrides[path] = correction;
+        }
         var fixtures = new HashSet<FolderFacts>();
         var git = new GitWorkingCopyDiscovery(files, scope);
         foreach (var folder in inventory.Ordered)
         {
             token.ThrowIfCancellationRequested();
             folder.Override = overrides.GetValueOrDefault(folder.Path);
+            folder.SuggestionRejected = rejected.Contains(folder.Path);
             fixtures.UnionWith(GeneratedFolderEvidence.FindFixtures(folder));
             folder.Decision = GeneratedFolderEvidence.Classify(folder, fixtures);
             if (GeneratedFolderEvidence.IsSuppressed(folder.Decision)) continue;

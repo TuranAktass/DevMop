@@ -5,7 +5,7 @@ namespace DevMop.Application.Discovery;
 internal static class RelationshipIntelligence
 {
     internal static ImmutableArray<RelationshipSuggestion> Suggest(DiscoveryResult result, IRelationshipSuggestionEngine engine,
-        CancellationToken token)
+        FolderInventory inventory, CancellationToken token)
     {
         if (!float.IsFinite(engine.MinimumScore) || engine.MinimumScore is <= 0 or > 1) return [];
         var projects = result.DiscoveryPaths();
@@ -15,12 +15,14 @@ internal static class RelationshipIntelligence
         foreach (var project in result.Projects)
         {
             token.ThrowIfCancellationRequested();
-            if (!groups.TryGetValue(project.Id, out var group) || !group.Ambiguous) continue;
+            if (!groups.TryGetValue(project.Id, out var group) || !group.Ambiguous ||
+                inventory.Folders[project.Path].SuggestionRejected) continue;
             var parent = Path.GetDirectoryName(project.Path);
             for (int distance = 1; distance <= 4 && parent is not null; distance++, parent = Path.GetDirectoryName(parent))
             {
                 if (!projects.TryGetValue(parent, out var parentId) || !groups.TryGetValue(parentId, out var neighbor)) continue;
-                if (group.ScanRootId != neighbor.ScanRootId || group.Evidence.Contains("User-defined project boundary") ||
+                if (group.ScanRootId != neighbor.ScanRootId || inventory.Folders[parent].SuggestionRejected ||
+                    group.Evidence.Contains("User-defined project boundary") ||
                     neighbor.Evidence.Contains("User-defined project boundary")) break;
                 bool sharedTechnology = technologies[group.ProjectId].Intersect(technologies[neighbor.ProjectId], StringComparer.OrdinalIgnoreCase).Any();
                 var features = new RelationshipFeatures(1, distance, true, sharedTechnology,

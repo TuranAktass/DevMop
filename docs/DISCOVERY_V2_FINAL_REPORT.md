@@ -12,7 +12,7 @@ The equivalent 30,246-file fixture dropped from **236 projects to 6** and from *
 
 Exact file-identity aggregation, scope validation and link protection remain in the scan. The central safety policy independently recognizes additional protected source markers. Cleanup and restore still require immutable reviewed plans, approvals, revalidation, journal and locks. Tests use isolated fixtures and include malicious manifest content, outside pointers, links, overlap, hard links, user corrections, cancellation and incorrect model predictions. Generated classification does not create executable cleanup entries. Desktop scan assessment remains read-only and scoped to the inspected candidates.
 
-The starting suite passed 206 tests and skipped one gated native Recycle Bin fixture. The follow-up Release run passed 219 tests with one gated fixture skipped. The local security-filtered run passed 62 tests and skipped the same gated fixture. Hosted Windows CI runs the native fixture separately.
+The starting suite passed 206 tests and skipped one gated native Recycle Bin fixture. The follow-up Release run passed 220 tests with one gated fixture skipped. The local security-filtered run passed 62 tests and skipped the same gated fixture. Hosted Windows CI runs the native fixture separately.
 
 ## Experimental and open
 
@@ -37,4 +37,4 @@ For model tooling, use the separate [training guide](intelligence/TRAINING_GUIDE
 
 The working tree started on `c86fb9b` with 120 modified or untracked paths. The integration branch uses the previously verified Windows baseline `7dd8ff4` so unrelated in-progress work can remain in the original checkout. Discovery v2 landed at `3904662` on the verification branch.
 
-The first hosted run passed the Debug build, full suite, security suite, native Recycle Bin test and executable smoke test. Its Release packaging job exposed a race in the tool-probe timeout fixture. Windows could hold the fixture executable open after termination was requested. The follow-up makes the probe wait for exit within a two-second grace period and tests exclusive access to the fixture after timeout. The verification branch records the packaging rerun. [First hosted run](https://github.com/TuranAktass/DevMop/actions/runs/48380137322)
+The first hosted run passed the Debug build, full suite, security suite, native Recycle Bin test and executable smoke test. Its Release packaging job exposed an executable release race after a tool-probe timeout. Commit `489f2f6` adds a bounded wait for process exit. The next run passed Release tests, installer and portable archive smoke tests. Its security rerun showed that Windows file sharing could still prevent an immediate exclusive open. The fixture now checks termination by process ID independently of file sharing. [First hosted run](https://github.com/TuranAktass/DevMop/actions/runs/48380137322) [Package run](https://github.com/TuranAktass/DevMop/actions/runs/48381463519)

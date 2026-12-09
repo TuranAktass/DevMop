@@ -61,7 +61,7 @@ internal static class FolderIntelligence
                     LegacyProject: FolderInventory.LegacyProject(folder)));
                 if (options.CollectReviewIndex) references.Add(new(id, folder.Path));
             }
-            if (options.SuggestionEngine is not { } engine || folder.Override?.Correction == DiscoveryCorrection.RejectSuggestion)
+            if (options.SuggestionEngine is not { } engine || folder.SuggestionRejected)
                 continue;
             var beforeInference = Stopwatch.GetTimestamp();
             var prediction = engine.Predict(features);

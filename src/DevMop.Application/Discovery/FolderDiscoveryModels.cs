@@ -112,6 +112,7 @@ internal sealed class FolderFacts(string path, string name, FolderFacts? parent,
     internal bool FixtureContext { get; set; }
     internal FolderDecision? Decision { get; set; }
     internal DiscoveryOverride? Override { get; set; }
+    internal bool SuggestionRejected { get; set; }
 }
 
 internal sealed record GitWorkingCopy(string? CommonDirectory, string? PrimaryPath, bool Linked, string Evidence, bool Ambiguous);

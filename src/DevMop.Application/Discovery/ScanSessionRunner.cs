@@ -176,7 +176,7 @@ public sealed class ScanSessionRunner(IReadOnlyFileSystem fileSystem)
             if (options.CollectFeatures || options.SuggestionEngine is not null)
                 intelligence = FolderIntelligence.Run(inventory, options, token);
             if (options.RelationshipEngine is { } relationshipEngine)
-                relationshipSuggestions = RelationshipIntelligence.Suggest(discovery, relationshipEngine, token);
+                relationshipSuggestions = RelationshipIntelligence.Suggest(discovery, relationshipEngine, inventory, token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (OverflowException)

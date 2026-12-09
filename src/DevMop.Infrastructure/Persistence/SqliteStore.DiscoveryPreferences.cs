@@ -56,7 +56,8 @@ public sealed partial class SqliteStore
             Execute(connection, null, """
                 INSERT INTO discovery_overrides(path_key,path,correction,project_path) VALUES($key,$path,$correction,$project)
                 ON CONFLICT(path_key) DO UPDATE SET path=excluded.path, correction=excluded.correction, project_path=excluded.project_path;
-                """, ("$key", canonical.ToUpperInvariant()), ("$path", canonical), ("$correction", (int)correction.Correction), ("$project", project));
+                """, ("$key", OverrideKey(canonical, correction.Correction == DiscoveryCorrection.RejectSuggestion)),
+                ("$path", canonical), ("$correction", (int)correction.Correction), ("$project", project));
             return Outcome<bool>.Success(true);
         }, token);
 
@@ -64,10 +65,13 @@ public sealed partial class SqliteStore
         UseAsync(connection =>
         {
             if (!TryDiscoveryPath(path, out var canonical)) return Outcome<bool>.Failure(ApplicationErrorCode.InvalidInput);
-            var removed = Execute(connection, null, "DELETE FROM discovery_overrides WHERE path_key=$key;",
-                ("$key", canonical.ToUpperInvariant()));
-            return removed == 1 ? Outcome<bool>.Success(true) : Outcome<bool>.Failure(ApplicationErrorCode.MissingPath);
+            var removed = Execute(connection, null, "DELETE FROM discovery_overrides WHERE path_key=$key OR path_key=$suggestion;",
+                ("$key", OverrideKey(canonical, false)), ("$suggestion", OverrideKey(canonical, true)));
+            return removed > 0 ? Outcome<bool>.Success(true) : Outcome<bool>.Failure(ApplicationErrorCode.MissingPath);
         }, token);
+
+    private static string OverrideKey(string path, bool suggestion) => suggestion
+        ? "suggestion:" + path.ToUpperInvariant() : path.ToUpperInvariant();
 
     private static bool TryDiscoveryPath(string? path, out string canonical)
     {

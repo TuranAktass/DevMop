@@ -9,7 +9,11 @@ public static class Program
     {
         if (args is ["nuget", "locals", "all", "--list"])
         {
-            if (File.Exists("stall-probe")) await Task.Delay(Timeout.Infinite);
+            if (File.Exists("stall-probe"))
+            {
+                await File.WriteAllTextAsync("probe.pid", Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                await Task.Delay(Timeout.Infinite);
+            }
             Console.WriteLine("probe arguments matched");
             return 0;
         }
