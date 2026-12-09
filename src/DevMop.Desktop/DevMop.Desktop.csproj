@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+  </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
     <ProjectReference Include="..\DevMop.Application\DevMop.Application.csproj" />
     <ProjectReference Include="..\DevMop.Infrastructure\DevMop.Infrastructure.csproj" />
     <ProjectReference Include="..\DevMop.Providers\DevMop.Providers.csproj" />

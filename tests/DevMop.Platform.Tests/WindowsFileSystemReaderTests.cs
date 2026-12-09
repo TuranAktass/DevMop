@@ -20,7 +20,7 @@ public sealed class WindowsFileSystemReaderTests
     }
 
     [Fact]
-    public async Task MetadataUsesStableFileIdentityAndUnknownAllocation()
+    public async Task MetadataUsesStableFileIdentityAndHandleAllocation()
     {
         if (!OperatingSystem.IsWindows()) return;
         using var sandbox = new TempSandbox();
@@ -28,7 +28,7 @@ public sealed class WindowsFileSystemReaderTests
         var first = await _reader.GetEntryAsync(original, CancellationToken.None);
         Assert.True(first.IsSuccess);
         Assert.Equal(5L, first.Value?.Size.LogicalBytes);
-        Assert.Null(first.Value?.Size.AllocatedBytes);
+        Assert.NotNull(first.Value?.Size.AllocatedBytes);
         Assert.False(string.IsNullOrWhiteSpace(first.Value?.Fingerprint?.Identity));
 
         var renamed = sandbox.Resolve("second.txt");

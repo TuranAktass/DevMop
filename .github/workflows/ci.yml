@@ -25,3 +25,11 @@ jobs:
         run: dotnet build DevMop.sln --no-restore
       - name: Test
         run: dotnet test DevMop.sln --no-build
+      - name: Security and recovery regression
+        run: dotnet test DevMop.sln --no-build --no-restore --filter Category=Security
+      - name: Publish and smoke test Windows applications
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'devmop-smoke-package'
+          ./packaging/Publish-Windows.ps1 -OutputDirectory $package
+          ./packaging/Test-WindowsPackage.ps1 -PackageDirectory $package

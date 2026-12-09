@@ -4,12 +4,17 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Avalonia.Headless" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <ProjectReference Include="..\..\src\DevMop.Platform\DevMop.Platform.csproj" />
+    <ProjectReference Include="..\..\src\DevMop.Providers\DevMop.Providers.csproj" />
+    <ProjectReference Include="..\..\src\DevMop.Cli\DevMop.Cli.csproj" />
+    <ProjectReference Include="..\..\src\DevMop.Desktop\DevMop.Desktop.csproj" />
+    <ProjectReference Include="..\DevMop.LockProbe\DevMop.LockProbe.csproj" />
     <ProjectReference Include="..\DevMop.Testing\DevMop.Testing.csproj" />
   </ItemGroup>
 </Project>

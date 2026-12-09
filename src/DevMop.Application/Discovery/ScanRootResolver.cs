@@ -58,7 +58,7 @@ public sealed class ScanRootResolver
             if (!root.IsEnabled) continue;
             if (!TryNormalize(root.Path, out var path))
                 return Outcome<ScanScope>.Failure(ApplicationErrorCode.InvalidInput);
-            var validation = await ValidateAncestorsAsync(path, cancellationToken);
+            var validation = await ValidateDirectoryPathAsync(_fileSystem, path, cancellationToken);
             if (validation is not null) return Outcome<ScanScope>.Failure(validation.Value);
             normalizedRoots.Add(new ResolvedScanRoot(root.Id, path));
         }
@@ -83,12 +83,15 @@ public sealed class ScanRootResolver
             selectedExclusions.ToImmutableArray()));
     }
 
-    private async ValueTask<ApplicationErrorCode?> ValidateAncestorsAsync(string path,
+    internal static async ValueTask<ApplicationErrorCode?> ValidateDirectoryPathAsync(
+        IReadOnlyFileSystem fileSystem, string path,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var pathRoot = Path.GetPathRoot(path)!;
         var current = pathRoot;
-        var rootResult = await _fileSystem.GetEntryAsync(current, cancellationToken);
+        var rootResult = await fileSystem.GetEntryAsync(current, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!rootResult.IsSuccess) return rootResult.Error!.Code;
         if (rootResult.Value!.Kind != FileSystemEntryKind.Directory || rootResult.Value.IsReparsePoint)
             return ApplicationErrorCode.SafetyBlocked;
@@ -99,7 +102,8 @@ public sealed class ScanRootResolver
             if (segment.Length == 0) continue;
             cancellationToken.ThrowIfCancellationRequested();
             current = Path.Combine(current, segment);
-            var result = await _fileSystem.GetEntryAsync(current, cancellationToken);
+            var result = await fileSystem.GetEntryAsync(current, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
             if (!result.IsSuccess) return result.Error!.Code;
             if (result.Value!.Kind != FileSystemEntryKind.Directory || result.Value.IsReparsePoint)
                 return ApplicationErrorCode.SafetyBlocked;

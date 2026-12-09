@@ -1,0 +1,362 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DevMop.Desktop.MainWindow"
+        x:CompileBindings="False"
+        Title="DevMop" Width="1100" Height="760" MinWidth="780" MinHeight="580"
+        Background="#101820" Foreground="#E6EEF6">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Background="#15212B" Padding="24,15" BorderBrush="#263849" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <TextBlock Text="DevMop" FontSize="23" FontWeight="Bold" Foreground="#48D4AE" />
+          <TextBlock Text="Workspace storage" Classes="muted" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+          <Button Content="Cancel" Command="{Binding CancelCommand}" />
+          <Button Content="Scan folders" Classes="primary" Command="{Binding ScanCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab, Mode=TwoWay}" Margin="20,12,20,0" x:Name="Navigation">
+      <TabItem Header="Overview">
+        <ScrollViewer>
+          <StackPanel Spacing="18" Margin="4,18,4,18">
+            <TextBlock Text="Workspace overview" Classes="title" />
+            <TextBlock Text="{Binding ScanSummary}" Classes="muted" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+              <Border Classes="panel">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Logical size" Classes="muted" />
+                  <TextBlock Text="{Binding LogicalSize}" Classes="title" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="panel">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Allocated size" Classes="muted" />
+                  <TextBlock Text="{Binding AllocatedSize}" Classes="title" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Classes="panel">
+                <StackPanel Spacing="6">
+                  <TextBlock Text="Projects" Classes="muted" />
+                  <TextBlock Text="{Binding ProjectCount}" Classes="title" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <Border Classes="panel">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Scan folders" Classes="section" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding RootInput, Mode=TwoWay}" PlaceholderText="Absolute folder path" />
+                  <Button Grid.Column="1" Content="Browse…" Click="BrowseFolders" IsEnabled="{Binding CanEdit}" />
+                  <Button Grid.Column="2" Content="Add folder" Command="{Binding AddRootCommand}" />
+                </Grid>
+                <ListBox ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedRoot, Mode=TwoWay}" MinHeight="70"
+                         MaxHeight="200" x:Name="RootList">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate><TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Content="Remove from scan list" Command="{Binding RemoveRootCommand}" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{Binding LastWarning}" Classes="muted" TextWrapping="Wrap" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="Projects">
+        <Grid ColumnDefinitions="2*,3*" ColumnSpacing="14" Margin="4,18,4,16">
+          <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+            <TextBlock Text="Projects" Classes="title" />
+            <TextBox Grid.Row="1" Text="{Binding ProjectFilter}" PlaceholderText="Filter by project path" />
+            <ListBox Grid.Row="2" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="3" Margin="0,4">
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Path}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="3" Content="Inspect project" Command="{Binding InspectProjectCommand}" />
+          </Grid>
+          <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+            <TextBlock Text="Cleanup candidates" Classes="section" />
+            <TextBlock Grid.Row="1" Text="{Binding ProjectSummary}" Classes="muted" TextWrapping="Wrap" />
+            <ScrollViewer Grid.Row="2">
+              <ItemsControl ItemsSource="{Binding Candidates}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="panel" Margin="0,0,0,8">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding Eligible}"
+                                  VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="4">
+                          <TextBlock Text="{Binding Path}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Text="{Binding Kind}" Classes="muted" />
+                            <TextBlock Text="{Binding Disposition}" Classes="muted" />
+                            <TextBlock Text="{Binding Size}" />
+                          </StackPanel>
+                          <TextBlock Text="{Binding Findings}" Classes="muted" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10">
+              <ComboBox ItemsSource="{Binding CleanupActions}" SelectedItem="{Binding SelectedAction, Mode=TwoWay}"
+                        IsEnabled="{Binding CanEdit}" />
+              <Button Content="Review selected" Classes="primary" Command="{Binding ReviewCommand}" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Cleanup review">
+        <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12" Margin="4,18,4,16">
+          <TextBlock Text="Cleanup review" Classes="title" />
+          <SelectableTextBlock Grid.Row="1" Text="{Binding ReviewSummary}" Classes="muted" TextWrapping="Wrap" />
+          <ScrollViewer Grid.Row="2">
+            <ItemsControl ItemsSource="{Binding ReviewItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Classes="panel" Margin="0,0,0,8">
+                    <Expander Header="{Binding Path}">
+                      <StackPanel Spacing="6">
+                        <TextBlock Text="{Binding EntryCount, StringFormat='{}{0} entries'}" Classes="muted" />
+                        <ItemsControl ItemsSource="{Binding Paths}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </Expander>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="12">
+            <CheckBox Content="I approve this exact action and selection" IsChecked="{Binding Acknowledged, Mode=TwoWay}"
+                      IsEnabled="{Binding HasReview}" />
+            <Button Content="Apply approved plan" Classes="danger" Command="{Binding ApplyCommand}" />
+          </StackPanel>
+          <TextBlock Grid.Row="4" Text="{Binding OperationSummary}" TextWrapping="Wrap" />
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Caches and large files">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="14" Margin="4,18,4,16">
+          <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+            <TextBlock Text="Global caches" Classes="title" />
+            <TextBlock Grid.Row="1" Text="{Binding CacheSummary}" Classes="muted" TextWrapping="Wrap" />
+            <ListBox Grid.Row="2" ItemsSource="{Binding Caches}" SelectedItem="{Binding SelectedCache, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="3" Margin="0,4">
+                    <TextBlock Text="{Binding Kind}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Path}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+              <Button Content="Discover caches" Command="{Binding DiscoverCachesCommand}" />
+              <Button Content="Analyze selected" Command="{Binding InspectCacheCommand}" />
+            </StackPanel>
+          </Grid>
+          <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+            <TextBlock Text="Large files" Classes="title" />
+            <TextBlock Grid.Row="1" Text="Read-only results from the last workspace scan." Classes="muted" />
+            <ListBox Grid.Row="2" ItemsSource="{Binding LargeFiles}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Spacing="3" Margin="0,4">
+                    <TextBlock Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                      <TextBlock Text="{Binding Size}" />
+                      <TextBlock Text="{Binding Category}" Classes="muted" />
+                    </StackPanel>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <Button Grid.Row="3" Content="Find large files" Command="{Binding FindLargeFilesCommand}" />
+          </Grid>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Settings">
+        <ScrollViewer>
+          <StackPanel Spacing="16" Margin="4,18,4,16" MaxWidth="720" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" Classes="title" />
+            <Border Classes="panel">
+              <StackPanel Spacing="10">
+                <TextBlock Text="Large file threshold (MiB)" Classes="section" />
+                <TextBox Text="{Binding ThresholdMiB, Mode=TwoWay}" Width="160" HorizontalAlignment="Left" />
+                <TextBlock Text="Excluded paths" Classes="section" Margin="0,8,0,0" />
+                <TextBlock Text="Enter one absolute path per line. Exclusions apply to scans and cleanup." Classes="muted"
+                           TextWrapping="Wrap" />
+                <TextBox Text="{Binding ExclusionText, Mode=TwoWay}" MinHeight="105" AcceptsReturn="True"
+                         TextWrapping="Wrap" PlaceholderText="D:\Projects\keep" />
+                <Button Content="Save settings" Classes="primary" Command="{Binding SaveSettingsCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="History">
+        <Grid RowDefinitions="Auto,*,Auto,Auto,*" ColumnDefinitions="*,*" ColumnSpacing="14" RowSpacing="10"
+              Margin="4,18,4,16">
+          <TextBlock Text="Recent scans" Classes="section" />
+          <TextBlock Grid.Column="1" Text="Cleanup operations" Classes="section" />
+          <ListBox Grid.Row="1" ItemsSource="{Binding Scans}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Spacing="3">
+                  <TextBlock Text="{Binding Status}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding CapturedUtc}" Classes="muted" />
+                  <TextBlock Text="{Binding Projects, StringFormat='{}{0} projects'}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <ListBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Operations}"
+                   SelectedItem="{Binding SelectedOperation, Mode=TwoWay}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Spacing="3">
+                  <TextBlock Text="{Binding Status}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding CreatedUtc}" Classes="muted" />
+                  <TextBlock Text="{Binding Unresolved, StringFormat='{}{0} unresolved entries'}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Button Grid.Row="2" Content="Refresh history" Command="{Binding RefreshHistoryCommand}" />
+          <Button Grid.Row="2" Grid.Column="1" Content="Show operation details" Command="{Binding InspectOperationCommand}" />
+          <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding OperationSummary}" TextWrapping="Wrap" />
+          <ListBox Grid.Row="4" ItemsSource="{Binding OperationItems}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock Text="{Binding Status}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding PlanItemCandidateId}" Classes="muted" />
+                  <TextBlock Text="{Binding RecordedUtc}" Classes="muted" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <ListBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding OperationIssues}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding CandidateId}" Classes="muted" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Grid>
+      </TabItem>
+
+      <TabItem Header="Recovery">
+        <ScrollViewer>
+          <StackPanel Margin="4,18,4,16" Spacing="14">
+            <TextBlock Text="Model recovery" Classes="title" />
+            <Border Classes="panel">
+              <StackPanel Spacing="10" IsEnabled="{Binding CanEdit}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding RecoveryRoot, Mode=TwoWay}" PlaceholderText="Absolute project folder" />
+                  <Button Grid.Column="1" Content="Discover sources" Command="{Binding DiscoverModelsCommand}" />
+                </Grid>
+                <ComboBox ItemsSource="{Binding ModelSources}" SelectedItem="{Binding SelectedModelSource, Mode=TwoWay}"
+                          PlaceholderText="Choose a discovered source">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate><TextBlock Text="{Binding Reference.RelativeDestination}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                  <TextBox Text="{Binding ModelDestination, Mode=TwoWay}" PlaceholderText="Project-relative model file" />
+                  <TextBox Grid.Column="1" Text="{Binding ModelRepository, Mode=TwoWay}" PlaceholderText="Hugging Face owner/repository" />
+                  <TextBox Grid.Row="1" Text="{Binding ModelRevision, Mode=TwoWay}" PlaceholderText="Revision" />
+                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RemoteModelFile, Mode=TwoWay}" PlaceholderText="Remote filename" />
+                </Grid>
+                <WrapPanel Orientation="Horizontal">
+                  <Button Content="Verify content and save manifest" Command="{Binding VerifyModelCommand}" Margin="0,0,8,4" />
+                  <Button Content="Review verified model removal" Command="{Binding ReviewModelCleanupCommand}" Margin="0,0,8,4" />
+                </WrapPanel>
+                <SelectableTextBlock Text="{Binding RecoverySummary}" Classes="muted" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Border Classes="panel">
+              <StackPanel Spacing="10" IsEnabled="{Binding CanEdit}">
+                <TextBox Text="{Binding ManifestIdInput, Mode=TwoWay}" PlaceholderText="Saved manifest ID" />
+                <WrapPanel Orientation="Horizontal">
+                  <Button Content="Review restore" Command="{Binding ReviewRestoreCommand}" Margin="0,0,8,4" />
+                  <Button Content="Export PowerShell" Command="{Binding ExportPowerShellCommand}" Margin="0,0,8,4" />
+                  <Button Content="Export Python" Command="{Binding ExportPythonCommand}" Margin="0,0,8,4" />
+                </WrapPanel>
+                <SelectableTextBlock Text="{Binding RecoveryReview}" TextWrapping="Wrap" />
+                <WrapPanel Orientation="Horizontal">
+                  <CheckBox Content="I approve the displayed recovery action" IsChecked="{Binding RecoveryApproved, Mode=TwoWay}"
+                            Margin="0,0,8,4" />
+                  <Button Content="Apply reviewed recovery action" Command="{Binding ExecuteRecoveryCommand}" Classes="primary" />
+                </WrapPanel>
+                <TextBox Text="{Binding ExportedScript}" IsReadOnly="True" AcceptsReturn="True" MaxHeight="210"
+                         FontFamily="Cascadia Mono,Consolas" PlaceholderText="Exported script" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="Hibernated">
+        <ScrollViewer>
+          <StackPanel Spacing="12" Margin="24,12" IsEnabled="{Binding CanEdit}">
+            <Border Classes="panel">
+              <StackPanel Spacing="10">
+                <ComboBox ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject, Mode=TwoWay}" MinWidth="280">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate><TextBlock Text="{Binding DisplayName}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+                <SelectableTextBlock Text="{Binding LifecycleSummary}" TextWrapping="Wrap" />
+                <WrapPanel Orientation="Horizontal">
+                  <Button Content="Refresh state" Command="{Binding RefreshLifecycleCommand}" Margin="0,0,8,4" />
+                  <Button Content="Review generated outputs" Command="{Binding HibernateOutputsCommand}" Margin="0,0,8,4" />
+                  <Button Content="Review verified model" Command="{Binding HibernateModelCommand}" Margin="0,0,8,4" />
+                  <Button Content="Review Wake Up" Command="{Binding WakeUpCommand}" Margin="0,0,8,4" />
+                </WrapPanel>
+                <SelectableTextBlock Text="{Binding LifecycleDetails}" TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+            <Border Classes="panel" IsVisible="{Binding HasLifecycleReview}">
+              <StackPanel Spacing="10">
+                <SelectableTextBlock Text="{Binding LifecyclePlanSummary}" TextWrapping="Wrap" />
+                <ListBox ItemsSource="{Binding LifecycleReviewPaths}" MaxHeight="240" />
+                <WrapPanel Orientation="Horizontal">
+                  <CheckBox Content="I approve the displayed lifecycle action" IsChecked="{Binding LifecycleApproved, Mode=TwoWay}" Margin="0,0,8,4" />
+                  <Button Content="Apply reviewed action" Command="{Binding ApplyLifecycleCommand}" Classes="primary" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+
+    <Border Grid.Row="2" Background="#15212B" Padding="24,9" BorderBrush="#263849" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="*,160" ColumnSpacing="16">
+        <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+        <ProgressBar Grid.Column="1" IsVisible="{Binding Busy}" IsIndeterminate="True" Height="4" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

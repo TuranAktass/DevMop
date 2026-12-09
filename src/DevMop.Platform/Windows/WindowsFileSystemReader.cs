@@ -3,24 +3,35 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using DevMop.Application.Contracts;
+using DevMop.Application.Safety;
 using DevMop.Domain;
 using Microsoft.Win32.SafeHandles;
 
 namespace DevMop.Platform.Windows;
 
 /// <summary>Read-only Windows metadata adapter. It never traverses a final reparse point.</summary>
-public sealed class WindowsFileSystemReader : IReadOnlyFileSystem
+public sealed class WindowsFileSystemReader : IReadOnlyFileSystem, ICleanupIdentityReader, IGitIndexReader
 {
     private const uint FileReadData = 0x0001;
     private const uint FileReadAttributes = 0x0080;
+    private const uint ShareRead = 0x0001;
     private const uint ShareReadWriteDelete = 0x0007;
     private const uint OpenExisting = 3;
     private const uint OpenReparsePoint = 0x00200000;
     private const uint BackupSemantics = 0x02000000;
     private const uint Overlapped = 0x40000000;
     private const int MaximumTextBytes = 1024 * 1024;
+    private const int FileStandardInfo = 1;
+    private static readonly uint StandardInfoSize = (uint)Marshal.SizeOf<StandardInformation>();
 
-    public ValueTask<Outcome<FileSystemEntry>> GetEntryAsync(string path, CancellationToken cancellationToken)
+    public ValueTask<Outcome<FileSystemEntry>> GetEntryAsync(string path, CancellationToken cancellationToken) =>
+        ReadEntryAsync(path, false, cancellationToken);
+
+    public ValueTask<Outcome<FileSystemEntry>> GetCanonicalEntryAsync(string path, CancellationToken cancellationToken) =>
+        ReadEntryAsync(path, true, cancellationToken);
+
+    private static ValueTask<Outcome<FileSystemEntry>> ReadEntryAsync(string path, bool canonical,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(path))
@@ -33,20 +44,7 @@ public sealed class WindowsFileSystemReader : IReadOnlyFileSystem
             using var handle = Open(path, FileReadAttributes);
             if (handle.IsInvalid)
                 return ValueTask.FromResult(Outcome<FileSystemEntry>.Failure(MapWin32(Marshal.GetLastWin32Error())));
-            if (!GetFileInformationByHandle(handle, out var info))
-                return ValueTask.FromResult(Outcome<FileSystemEntry>.Failure(MapWin32(Marshal.GetLastWin32Error())));
-
-            var attributes = (FileAttributes)info.Attributes;
-            bool isDirectory = (attributes & FileAttributes.Directory) != 0;
-            bool isReparse = (attributes & FileAttributes.ReparsePoint) != 0;
-            long length = isDirectory || isReparse ? 0 : (long)(((ulong)info.FileSizeHigh << 32) | info.FileSizeLow);
-            var modified = DateTimeOffset.FromFileTime(info.LastWriteTime.ToLong()).ToUniversalTime();
-            var fingerprint = new FileFingerprint(
-                $"{info.VolumeSerialNumber:X8}:{info.FileIndexHigh:X8}{info.FileIndexLow:X8}", length, modified);
-            var entry = new FileSystemEntry(Path.GetFullPath(path),
-                isDirectory ? FileSystemEntryKind.Directory : FileSystemEntryKind.File,
-                isReparse, new StorageSize(length, null), fingerprint);
-            return ValueTask.FromResult(Outcome<FileSystemEntry>.Success(entry));
+            return ValueTask.FromResult(ReadHandleEntry(handle, path, canonical));
         }
         catch (ArgumentException)
         {
@@ -55,6 +53,87 @@ public sealed class WindowsFileSystemReader : IReadOnlyFileSystem
         catch (IOException)
         {
             return ValueTask.FromResult(Outcome<FileSystemEntry>.Failure(ApplicationErrorCode.IoFailure));
+        }
+    }
+
+    internal static Outcome<FileSystemEntry> ReadHandleEntry(SafeFileHandle handle, string path, bool canonical)
+    {
+        if (!GetFileInformationByHandle(handle, out var info))
+            return Outcome<FileSystemEntry>.Failure(MapWin32(Marshal.GetLastWin32Error()));
+        var attributes = (FileAttributes)info.Attributes;
+        bool isDirectory = (attributes & FileAttributes.Directory) != 0;
+        bool isReparse = (attributes & FileAttributes.ReparsePoint) != 0;
+        long length = isDirectory || isReparse ? 0 : (long)(((ulong)info.FileSizeHigh << 32) | info.FileSizeLow);
+        var modified = DateTimeOffset.FromFileTime(info.LastWriteTime.ToLong()).ToUniversalTime();
+        var fingerprint = new FileFingerprint(
+            $"{info.VolumeSerialNumber:X8}:{info.FileIndexHigh:X8}{info.FileIndexLow:X8}", length, modified);
+        var resolvedPath = Path.GetFullPath(path);
+        if (canonical && !isReparse)
+        {
+            var resolved = ReadCanonicalPath(handle);
+            if (!resolved.IsSuccess) return Outcome<FileSystemEntry>.Failure(resolved.Error!.Code);
+            resolvedPath = resolved.Value!;
+        }
+        long? allocated = !isDirectory && !isReparse &&
+            GetFileInformationByHandleEx(handle, FileStandardInfo, out var standard, StandardInfoSize) &&
+            standard.AllocationSize >= 0 ? standard.AllocationSize : null;
+        return Outcome<FileSystemEntry>.Success(new FileSystemEntry(resolvedPath,
+            isDirectory ? FileSystemEntryKind.Directory : FileSystemEntryKind.File,
+            isReparse, new StorageSize(length, allocated), fingerprint));
+    }
+
+    internal static Outcome<string> ReadCanonicalPath(SafeFileHandle handle)
+    {
+        const string ExtendedPrefix = @"\\?\";
+        const int MaximumPathCharacters = 32_768;
+        var buffer = new StringBuilder(512);
+        uint length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+        if (length == 0) return Outcome<string>.Failure(MapWin32(Marshal.GetLastWin32Error()));
+        if (length >= MaximumPathCharacters) return Outcome<string>.Failure(ApplicationErrorCode.SafetyBlocked);
+        if (length >= buffer.Capacity)
+        {
+            buffer.EnsureCapacity(checked((int)length + 1));
+            length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+            if (length == 0) return Outcome<string>.Failure(MapWin32(Marshal.GetLastWin32Error()));
+            if (length >= buffer.Capacity) return Outcome<string>.Failure(ApplicationErrorCode.StaleState);
+        }
+        var fullName = buffer.ToString();
+        return fullName.StartsWith(ExtendedPrefix, StringComparison.Ordinal) && fullName.Length >= 7 &&
+            char.IsAsciiLetter(fullName[4]) && fullName[5] == ':' && fullName[6] == '\\'
+            ? Outcome<string>.Success(Path.TrimEndingDirectorySeparator(fullName[ExtendedPrefix.Length..]))
+            : Outcome<string>.Failure(ApplicationErrorCode.SafetyBlocked);
+    }
+
+    public async ValueTask<Outcome<byte[]>> ReadGitIndexAsync(string path, CancellationToken cancellationToken)
+    {
+        const int MaximumIndexBytes = 16 * 1024 * 1024;
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!OperatingSystem.IsWindows()) return Outcome<byte[]>.Failure(ApplicationErrorCode.Unsupported);
+        try
+        {
+            // Share with readers only while taking a bounded snapshot of the index.
+            using var handle = Open(path, FileReadData | FileReadAttributes, asynchronous: true, shareMode: ShareRead);
+            if (handle.IsInvalid) return Outcome<byte[]>.Failure(MapWin32(Marshal.GetLastWin32Error()));
+            if (!GetFileInformationByHandle(handle, out var info))
+                return Outcome<byte[]>.Failure(MapWin32(Marshal.GetLastWin32Error()));
+            var attributes = (FileAttributes)info.Attributes;
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                return Outcome<byte[]>.Failure(ApplicationErrorCode.SafetyBlocked);
+            var canonical = ReadCanonicalPath(handle);
+            if (!canonical.IsSuccess) return Outcome<byte[]>.Failure(canonical.Error!.Code);
+            if (!string.Equals(canonical.Value, path, StringComparison.Ordinal))
+                return Outcome<byte[]>.Failure(ApplicationErrorCode.SafetyBlocked);
+            if (info.FileSizeHigh != 0 || info.FileSizeLow > MaximumIndexBytes)
+                return Outcome<byte[]>.Failure(ApplicationErrorCode.Unavailable);
+
+            var bytes = new byte[info.FileSizeLow];
+            await using var stream = new FileStream(handle, FileAccess.Read, 4096, isAsync: true);
+            await stream.ReadExactlyAsync(bytes, cancellationToken);
+            return Outcome<byte[]>.Success(bytes);
+        }
+        catch (Exception exception) when (IsExpectedIo(exception))
+        {
+            return Outcome<byte[]>.Failure(Map(exception));
         }
     }
 
@@ -163,8 +242,9 @@ public sealed class WindowsFileSystemReader : IReadOnlyFileSystem
         }
     }
 
-    private static SafeFileHandle Open(string path, uint access, bool asynchronous = false) => CreateFileW(path, access,
-        ShareReadWriteDelete, IntPtr.Zero, OpenExisting,
+    private static SafeFileHandle Open(string path, uint access, bool asynchronous = false,
+        uint shareMode = ShareReadWriteDelete) => CreateFileW(path, access,
+        shareMode, IntPtr.Zero, OpenExisting,
         OpenReparsePoint | BackupSemantics | (asynchronous ? Overlapped : 0), IntPtr.Zero);
 
     private static bool IsExpectedIo(Exception exception) => exception is IOException or UnauthorizedAccessException or Win32Exception;
@@ -193,6 +273,24 @@ public sealed class WindowsFileSystemReader : IReadOnlyFileSystem
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetFileInformationByHandle(SafeFileHandle handle,
         out ByHandleFileInformation information);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int informationClass,
+        out StandardInformation information, uint size);
+
+    [DllImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle handle, StringBuilder path, uint length, uint flags);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct StandardInformation
+    {
+        public long AllocationSize;
+        public long EndOfFile;
+        public uint NumberOfLinks;
+        public byte DeletePending;
+        public byte Directory;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FileTime

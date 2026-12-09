@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\DevMop.Application\DevMop.Application.csproj" />
     <ProjectReference Include="..\DevMop.Infrastructure\DevMop.Infrastructure.csproj" />
