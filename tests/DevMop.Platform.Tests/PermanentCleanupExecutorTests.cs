@@ -113,7 +113,8 @@ public sealed class PermanentCleanupExecutorTests
         Assert.True(outcome.IsSuccess, outcome.Error?.Code.ToString());
         var operation = outcome.Value!;
         var issues = (await journal.ReadOperationIssuesAsync(operation.Id)).Value;
-        Assert.True(operation.Status == OperationStatus.Completed, string.Join(", ", issues.Select(issue => issue.Code)));
+        Assert.True(operation.Status == OperationStatus.Completed,
+            $"Operation {operation.Status}; source present {File.Exists(selected)}; issues {string.Join(", ", issues.Select(issue => issue.Code))}.");
         Assert.False(File.Exists(selected));
         Assert.Equal("preserve", File.ReadAllText(sibling));
         Assert.Null(Assert.Single(operation.ItemResults).ActualReclaimedBytes);

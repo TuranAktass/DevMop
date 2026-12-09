@@ -71,6 +71,7 @@ public sealed class WindowsRecycleBinRemover : IApprovedEntryRemover
             }
 
             int result;
+            bool movedIntoBin;
             using (var file = WindowsApprovedEntryRemover.Open(expected.Path, ReadData | ReadAttributes, ShareReadDelete))
             {
                 if (file.IsInvalid)
@@ -92,12 +93,17 @@ public sealed class WindowsRecycleBinRemover : IApprovedEntryRemover
                     return Outcome<bool>.Failure(ApplicationErrorCode.StaleState);
 
                 result = transfer.RecycleItem(source, bin, 0, out recycled);
+                var moved = WindowsFileSystemReader.ReadHandleEntry(file, expected.Path, canonical: true);
+                var recycleRoot = Path.Combine(Path.GetPathRoot(expected.Path)!, "$Recycle.Bin") + Path.DirectorySeparatorChar;
+                movedIntoBin = moved.Value is { Kind: FileSystemEntryKind.File, IsReparsePoint: false } entry &&
+                    entry.Fingerprint == expected.Fingerprint &&
+                    entry.Path.StartsWith(recycleRoot, StringComparison.OrdinalIgnoreCase);
             }
 
             var remaining = new WindowsFileSystemReader().GetCanonicalEntryAsync(expected.Path, CancellationToken.None)
                 .GetAwaiter().GetResult();
             if (remaining.Error?.Code == ApplicationErrorCode.MissingPath)
-                return Outcome<bool>.Success(result == 0 && recycled is not null);
+                return Outcome<bool>.Success(result >= 0 && (recycled is not null || movedIntoBin));
             if (result != 0 && Matches(remaining, expected))
                 return Outcome<bool>.Failure(ApplicationErrorCode.Unavailable);
             return Outcome<bool>.Success(false);

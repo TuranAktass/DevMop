@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DevMop.Application.Analysis;
 using DevMop.Application.Discovery;
 using DevMop.Cli;
 using DevMop.Domain;
@@ -68,6 +69,36 @@ public sealed class CleanupCommandTests
 
         Assert.Equal(5, result.Code);
         Assert.Equal("generated changed", File.ReadAllText(selected));
+    }
+
+    [Fact]
+    public async Task GlobalCacheCleanupRequiresSeparatePlanAndCurrentCacheScope()
+    {
+        using var sandbox = new TempSandbox();
+        var root = sandbox.CreateDirectory("cache");
+        var elsewhere = sandbox.CreateDirectory("other-cache");
+        var state = sandbox.CreateDirectory("state");
+        var selected = sandbox.WriteFile("cache/generated.dat", "cache data");
+        var keep = sandbox.WriteFile("cache/keep.dat", "keep");
+        var config = new GlobalCacheEnvironment(sandbox.Root, sandbox.Root, sandbox.Root,
+            new Dictionary<string, string> { ["nuget.http"] = root }, new Dictionary<string, string>());
+        var command = new CleanupCommand(FileSystem, state, config);
+        using var output = new StringWriter();
+        var planned = await command.RunAsync(["cleanup", "plan-cache", "--cache", "NuGetHttp", "--root", root,
+            "--child", selected, "--action", "permanent"], sandbox.Root, output);
+        Assert.True(planned == 0, output.ToString());
+        using var review = JsonDocument.Parse(output.ToString());
+        var id = review.RootElement.GetProperty("id").GetString()!;
+        var hash = review.RootElement.GetProperty("contentHash").GetString()!;
+        Assert.Equal(2, await command.RunAsync(["cleanup", "apply", id, "--hash", hash], sandbox.Root, TextWriter.Null));
+        var changed = new CleanupCommand(FileSystem, state,
+            config with { Overrides = new Dictionary<string, string> { ["nuget.http"] = elsewhere } });
+        var apply = new[] { "cleanup", "apply", id, "--hash", hash, "--yes" };
+        Assert.Equal(4, await changed.RunAsync(apply, sandbox.Root, TextWriter.Null));
+        Assert.Equal("cache data", File.ReadAllText(selected));
+        Assert.Equal(0, await command.RunAsync(apply, sandbox.Root, TextWriter.Null));
+        Assert.False(File.Exists(selected));
+        Assert.Equal("keep", File.ReadAllText(keep));
     }
 
     private static async Task<Guid> ProjectIdAsync(string path)

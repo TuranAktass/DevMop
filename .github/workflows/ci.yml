@@ -42,3 +42,8 @@ jobs:
           $package = Join-Path $env:RUNNER_TEMP 'devmop-smoke-package'
           ./packaging/Publish-Windows.ps1 -OutputDirectory $package
           ./packaging/Test-WindowsPackage.ps1 -PackageDirectory $package
+  release-smoke:
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'verify/')
+    uses: ./.github/workflows/windows-release.yml
+    with:
+      version: 1.0.0-ci

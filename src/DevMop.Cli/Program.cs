@@ -15,7 +15,8 @@ try
 {
     var fileSystem = new WindowsFileSystemReader();
     if (args is ["cleanup", ..])
-        return await new CleanupCommand(fileSystem, AppDataDirectory.GetDefaultPath())
+        return await new CleanupCommand(fileSystem, AppDataDirectory.GetDefaultPath(), cacheProbes:
+                GlobalCacheEnvironmentReader.CreateKnownWindowsProbes(fileSystem, AppContext.BaseDirectory))
             .RunAsync(args, Environment.CurrentDirectory, Console.Out, cancellation.Token);
     if (args is ["caches" or "large-files", ..])
         return await new CacheAnalysisCommand(fileSystem, GlobalCacheEnvironmentReader.Read(),

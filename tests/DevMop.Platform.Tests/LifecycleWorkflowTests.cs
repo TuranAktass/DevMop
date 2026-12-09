@@ -5,6 +5,8 @@ using DevMop.Application.Discovery;
 using DevMop.Application.Lifecycle;
 using DevMop.Application.Recovery;
 using DevMop.Cli;
+using DevMop.Desktop;
+using DevMop.Desktop.ViewModels;
 using DevMop.Domain;
 using DevMop.Infrastructure.Persistence;
 using DevMop.Platform.Windows;
@@ -128,6 +130,20 @@ public sealed class LifecycleWorkflowTests
         Assert.Equal(OperationStatus.Interrupted, status.Value.LastHibernate!.OperationStatus);
         Assert.Equal(ApplicationErrorCode.StaleState, (await service.ApplyAsync(review.Id, review.ContentHash, review.Kind)).Error?.Code);
         Assert.True(File.Exists(output));
+
+        var model = new WorkspaceViewModel(new DesktopWorkspace(state))
+        {
+            SelectedProject = new Project(id, Guid.NewGuid(), project, "fixture")
+        };
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(model.Busy) && !model.Busy) finished.TrySetResult();
+        };
+        model.RefreshLifecycleCommand.Execute(null);
+        await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.StartsWith("Partial", model.LifecycleSummary);
+        Assert.False(model.ApplyLifecycleCommand.CanExecute(null));
     }
 
     private static WindowsLifecycleServices CreateService(string state, SqliteStore store, IModelRepositoryClient remote) =>

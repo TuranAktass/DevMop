@@ -39,9 +39,23 @@ const
   DirectoryAttribute = $10;
   ReparsePointAttribute = $400;
   InvalidAttributes = $FFFFFFFF;
+  FileNotFound = 2;
+  PathNotFound = 3;
+  FixedDrive = 3;
 
 function GetFileAttributes(Name: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
+
+function GetDriveType(Root: String): Cardinal;
+  external 'GetDriveTypeW@kernel32.dll stdcall';
+
+function MissingPath(): Boolean;
+var
+  Code: Integer;
+begin
+  Code := DLLGetLastError();
+  Result := (Code = FileNotFound) or (Code = PathNotFound);
+end;
 
 function SafeParents(Path: String; const AllowMissing: Boolean): Boolean;
 var
@@ -51,12 +65,14 @@ begin
   Result := False;
   if (Length(Path) < 3) or (Copy(Path, 2, 2) <> ':\') then
     Exit;
+  if GetDriveType(Copy(Path, 1, 3)) <> FixedDrive then
+    Exit;
   while True do
   begin
     Attributes := GetFileAttributes(Path);
     if Attributes = InvalidAttributes then
     begin
-      if not AllowMissing or FileExists(Path) or DirExists(Path) then
+      if not AllowMissing or not MissingPath() then
         Exit;
     end
     else if ((Attributes and DirectoryAttribute) = 0) or ((Attributes and ReparsePointAttribute) <> 0) then
@@ -81,9 +97,10 @@ begin
   Path := RemoveBackslashUnlessRoot(ExpandConstant('{app}'));
   AppData := Lowercase(ExpandConstant('{localappdata}\DevMop'));
   Result := 'Choose a new local installation directory outside the DevMop data folder.';
-  if (Length(Path) > 3) and SafeParents(Path, True) and
-    (GetFileAttributes(Path) = InvalidAttributes) and
-    (Pos(AppData + '\', Lowercase(Path) + '\') <> 1) then
+  if (Length(Path) <= 3) or not SafeParents(Path, True) or
+    (Pos(AppData + '\', Lowercase(Path) + '\') = 1) then
+    Exit;
+  if (GetFileAttributes(Path) = InvalidAttributes) and MissingPath() then
     Result := '';
 end;
 
