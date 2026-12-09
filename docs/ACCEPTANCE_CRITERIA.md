@@ -24,8 +24,8 @@
 - [ ] AC-021: Shared desktop/CLI engine
 - [ ] AC-022: CLI JSON scan/plan
 - [ ] AC-023: Desktop review and cleanup
-- [ ] AC-024: Clean Windows self-contained build
-- [ ] AC-025: Security regression passes
+- [x] AC-024: Clean Windows self-contained build
+- [x] AC-025: Security regression passes
 - [ ] AC-026: Offline core
 - [ ] AC-027: User documentation
 - [ ] AC-028: No open critical/high data-loss defect

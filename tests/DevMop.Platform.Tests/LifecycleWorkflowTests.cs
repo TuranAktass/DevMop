@@ -53,6 +53,19 @@ public sealed class LifecycleWorkflowTests
         var wakeId = wake.Body.GetProperty("id").GetString()!;
         var wakeHash = wake.Body.GetProperty("contentHash").GetString()!;
         Assert.Equal(6, (await Call(state, remote, "restore", "apply", wakeId, "--hash", hash, "--yes")).Code);
+        remote.ProvideValidDownload = false;
+        Assert.Equal(7, (await Call(state, remote, "restore", "apply", wakeId, "--hash", wakeHash, "--yes")).Code);
+        var partial = await Call(state, remote, "lifecycle", "status", "--project", id.ToString());
+        Assert.Equal("partial", partial.Body.GetProperty("status").GetString());
+        Assert.Equal("failed", partial.Body.GetProperty("lastRestore").GetProperty("operationStatus").GetString());
+        Assert.False(File.Exists(weights));
+        Assert.Equal("<Project />", File.ReadAllText(source));
+
+        remote.ProvideValidDownload = true;
+        wake = await Call(state, remote, "restore", "plan", "--project", id.ToString());
+        Assert.True(wake.Code == 0, wake.Body.GetRawText());
+        wakeId = wake.Body.GetProperty("id").GetString()!;
+        wakeHash = wake.Body.GetProperty("contentHash").GetString()!;
         var restored = await Call(state, remote, "restore", "apply", wakeId, "--hash", wakeHash, "--yes");
         Assert.True(restored.Code == 0, restored.Body.GetRawText());
         Assert.Equal("fixture model", File.ReadAllText(weights));
@@ -162,12 +175,14 @@ public sealed class LifecycleWorkflowTests
         private static readonly byte[] Bytes = "fixture model"u8.ToArray();
         private static readonly string Sha256 = Convert.ToHexString(SHA256.HashData(Bytes)).ToLowerInvariant();
         public bool Denied { get; set; }
+        public bool ProvideValidDownload { get; set; } = true;
 
         public ValueTask<Outcome<RemoteModelEvidence>> ResolveAsync(ModelSourceReference source, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Denied ? Outcome<RemoteModelEvidence>.Failure(ApplicationErrorCode.AccessDenied)
                 : Outcome<RemoteModelEvidence>.Success(new(source.Repository, new string('a', 40), source.RemoteFileName, Bytes.Length, Sha256)));
 
         public ValueTask<Outcome<Stream>> OpenDownloadAsync(ModelSourceReference source, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Outcome<Stream>.Success(new MemoryStream(Bytes, writable: false)));
+            ValueTask.FromResult(Outcome<Stream>.Success(
+                new MemoryStream(ProvideValidDownload ? Bytes : new byte[Bytes.Length], writable: false)));
     }
 }

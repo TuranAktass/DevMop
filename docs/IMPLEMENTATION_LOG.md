@@ -93,3 +93,123 @@ Record each task's implementation, acceptance evidence, modified files, architec
 - Decision: detect projects from explicit manifest filenames and group each under its nearest Git marker, falling back to its scan root. Discovery is read-only; it does not infer cleanup eligibility. Dependencies and generated-output directories are pruned during discovery.
 - Commit: `feat(DEV-010)` (see Git history).
 - Risks: generic directory names such as `build`, `bin`, `obj` are pruned even if a user stores a distinct project within them. Worktree `.git` files are treated as workspace markers without reading their contents. Scope and marker policy may need refinement as provider integrations arrive.
+
+## DEV-011 — Storage aggregation
+
+- Implemented `src/DevMop.Application/Discovery/StorageAggregator.cs` and five tests in `tests/DevMop.Application.Tests/StorageAggregatorTests.cs`.
+- Acceptance: hard-linked paths contribute two logical names but one unique file identity and one allocated size. Unknown allocated size remains null; missing identity and traversal errors produce warnings. Overflow returns a typed error and cancellation propagates.
+- Verification: restore/build passed with 0 warnings/errors; 56 tests executed, 56 passed, 0 failed; `git diff --check` passed.
+- Decision: show path-based logical bytes separately from identity-deduplicated logical and allocated bytes. No reclaimable estimate is inferred from these totals, because link count and external hard links are unknown.
+- Risk: Windows read-only adapter currently reports allocated size as unknown. A later metadata implementation must provide reliable allocated values before a numeric allocated total can be displayed for real scans.
+
+## DEV-012 — Provider registry and rules
+
+- Added `ProviderRegistry.cs` under Application discovery, reused the directory ancestor checks in `ScanRootResolver.cs`, and added isolated coverage in `ProviderRegistryTests.cs`.
+- Registration rejects duplicate IDs, rules for unknown providers, and malformed paths. Resolution checks scan scope and exclusions before metadata access, rejects reparse targets and ancestors, and returns typed failures. Registration and resolution both support cancellation.
+- Local build passed with 0 warnings and 0 errors. All 81 tests passed, including 25 provider registry cases.
+- Rules use literal project relative paths and return read-only metadata. Ecosystem providers can adopt the registry starting with DEV-013. Boundary checks use the scan scope's lexical path comparison. Cleanup authorization still requires the central evaluator and execution time revalidation.
+
+## DEV-013 — .NET provider
+
+- Added `DotNetProvider.cs` in Providers and `DotNetProviderTests.cs` in the Windows filesystem test project. Project discovery now recognizes Visual Basic projects alongside C# and F#.
+- The provider checks for a project file directly in the project directory. The provider and registry share `ProjectPathResolver.cs` for scoped metadata checks. Only the project's own `bin`, `obj` and `TestResults` directories produce proposals. Excluded paths and junctions are blocked. Missing outputs are skipped and cancellation propagates.
+- `TestResults` has unknown recoverability. The restore recipe provides manual guidance. The proposals carry entry metadata and leave reclaim estimates unset. Custom MSBuild output paths and cleanup authorization are outside this task.
+- Local restore and build passed with the NuGet audit connectivity warning `NU1900`. All 90 tests passed, including nine .NET provider cases.
+
+## DEV-014 — Python provider
+
+- Added `PythonProvider.cs` and isolated Windows tests in `PythonProviderTests.cs`. Project discovery now recognizes `requirements.txt` and prunes the supported Python cache directories.
+- A Windows environment proposal requires bounded, valid `pyvenv.cfg` metadata and the expected launcher and package directory. The provider checks the environment fingerprint again before proposing it. An unrelated directory named `venv` does not produce a proposal. Typed failures and cancellation propagate.
+- Cache proposals cover conventional directories at the project root. Nested caches and custom environment locations remain outside these rules. The provider leaves environment recoverability unknown and uses a manual restore recipe.
+- Local build passed with 0 errors and the previously recorded `NU1900` warning. All 103 tests passed, including 13 Python provider cases.
+
+## DEV-015 — Node and Next.js providers
+
+- Added `NodeProjectReader.cs`, `NodeProvider.cs`, `NextProvider.cs` and Windows fixture coverage. Node checks a bounded JSON manifest and conventional lockfile names. Next.js needs a declared dependency plus build or export markers before proposing output directories. Project discovery skips the generated `.next` tree.
+- Proposal metadata requires scan scope, exclusions and link checks. Custom output paths and incomplete builds produce no proposal. Node dependency recoverability is unknown. The providers return manual restore guidance.
+
+## DEV-016 — Flutter provider
+
+- Added `FlutterProvider.cs`, the pinned YamlDotNet dependency and Windows fixture coverage. Project discovery identifies generic pubspec files as Dart. Flutter output proposals require structurally valid Flutter SDK evidence in a bounded pubspec.
+- The provider accepts conventional block and flow mappings, rejects aliases and excessive nesting, and uses the shared resolver for `build` and `.dart_tool`.
+- DEV-015 and DEV-016 were verified together. Local build passed and all 125 tests passed, including 22 Node, Next.js and Flutter cases.
+
+## DEV-017 — Maven and Gradle providers
+
+- Maven verifies a bounded XML POM with DTDs disabled. Gradle recognizes project build or settings files without evaluating them. Both resolve output markers and directories against the owning project's scan scope. Nested modules are detected by central project discovery and inspected independently.
+- Conventional output names alone are insufficient. Custom output paths and outputs without recognized markers are omitted. The tests cover nested modules, arbitrary directories, malformed XML, exclusions, junctions and cancellation.
+
+## DEV-018 — Scan progress and cancellation
+
+- Added `ScanSessionRunner.cs` for shared read-only scan orchestration. It reports phase, observation counts and typed warnings. The scan runs on a worker thread and returns completed observations when cancelled. Storage and project discovery currently use separate passes with different pruning rules.
+- Local build passed and all 134 tests passed at the DEV-017/018 checkpoint. Existing direct project discovery still propagates cancellation. The scan runner fixtures cover partial results, warning delivery and cancellation before work begins.
+
+## DEV-019 — Read-only CLI scanner
+
+- Made the CLI executable and connected the shared scan runner and ecosystem registry. Scan, list and inspect write JSON to stdout and progress to stderr. Project IDs are stable for the same Windows path so inspect can rescan before persistence is implemented.
+- The isolated CLI fixture verifies that commands leave fixture files intact. Argument failures and cancellation return documented exit codes and JSON. Local build passed and all 136 tests passed.
+
+## DEV-020 and DEV-023 — Cleanup path and identity checks
+
+- Added `CleanupPathBoundary.cs`, `CleanupIdentityValidator.cs` and Windows canonical metadata reads. Cleanup paths must be strict descendants of a reviewed local directory. Ambiguous syntax, network paths, volume roots and authorization roots themselves are blocked.
+- Identity capture checks each ancestor before opening the next component. It checks physical path boundaries and records ancestor identities and target fingerprint for revalidation. The checks use Windows metadata handles and reject reparse points and changed identities. A future executor still needs to enforce the review on its mutation handles.
+- Local build and 150 tests passed at this checkpoint. The 14 new cases include prefix collision, traversal, alternate path forms, cancellation and a real junction replacement fixture.
+
+## DEV-021, DEV-022 and DEV-024 — Central safety checks
+
+- Added bounded Git index reading without launching Git. The reader verifies versions 2 and 3 with a valid SHA-1 index checksum. Unsupported formats including split, sparse, worktree indirection and unknown status block cleanup. It checks tracked ancestors and descendants across enclosing repositories.
+- Added literal cleanup exclusions, protected names and bounded descendant checks. Project markers beneath a candidate block the entire candidate, including dependency trees whose package manifests cannot be distinguished from protected projects under this policy.
+- The central evaluator combines all blocking and report-only findings. An unknown recovery status or model candidate requires stronger evidence than a discovery proposal provides. The evaluator verifies the target identity before and after reading safety evidence.
+- Local build passed and all 163 tests passed. See the [Git index format](https://git-scm.com/docs/gitformat-index).
+
+## DEV-025, DEV-026 and DEV-027 — Plans, approval and locking
+
+- The application freezes selected targets, ancestor identities, bounded member lists, action and a 30 minute expiry. A canonical SHA-256 digest binds review and approval. Revalidation rejects changes to targets, protected content and individual members.
+- A Windows file handle with exclusive sharing serializes live mutation leases. Its test starts a second process and verifies conflict until the first process releases the handle. The state directory must exist and have a known local path.
+- Local build passed with no warnings or errors. All 170 tests passed.
+
+## DEV-028 and DEV-043 — SQLite persistence and execution journal
+
+- Added `SqliteStore` with a versioned schema, WAL, FULL synchronous writes and a three second busy timeout. It stores roots, sessions, snapshots, domain plans, operations, item events and recovery manifests. Newer schema versions fail with a typed error.
+- A running operation durably inserts each intent before its result. Reconciliation holds the mutation lock and records incomplete intents as unknown. Previously confirmed results remain available. A plan ID cannot start another operation.
+- Local build passed with no warnings or errors and all 175 tests passed. Fixture tests reopen the volume state and verify migration, partial history, immutable manifest contents and conservative interruption handling.
+
+## DEV-029 through DEV-032 — Cleanup execution, CLI and security
+
+- The cleanup executor journals every approved member before a mutation. The Windows permanent adapter removes a single entry using a verified handle and blocks nonempty directory deletion. The tests protect unselected files, replacement files and other hard-link names.
+- Recycle is a separate file-only action using the Windows Shell recycle API. There is no permanent fallback or physical reclaim estimate. Fixture tests cover dispatch and failure. Live Shell recycling still needs an isolated Windows release test.
+- Cleanup CLI planning persists a review receipt and outputs targets, members, action and digest. Applying rebuilds the reviewed plan and requires its exact ID, digest and explicit approval. Security tests cover traversal, Git, identities, links, plans, locking, journaling and commands.
+
+## DEV-033 through DEV-042 — Cache discovery and large file analysis
+
+- Added cache discovery contracts, model and package providers, shared storage analysis and an allowlisted diagnostic process runner. Environment overrides and supported configuration or tool probes take precedence over conventional defaults. Shared and model stores remain report-only.
+- Cache and large file CLI commands write JSON. Large file scans exclude known cache paths and mark all matches report-only. Cache selection requires an explicitly reviewed root before creating a proposal.
+- The solution built with 0 warnings and 0 errors and all 190 tests passed. New fixtures cover custom roots, settings credentials staying out of output, shared identities, cache exclusions and process timeout. Provider roots stay unmodified. [NuGet folders](https://learn.microsoft.com/en-us/nuget/Consume-Packages/managing-the-global-packages-and-cache-folders), [pip cache](https://pip.pypa.io/en/stable/topics/caching/), [Pub cache](https://dart.dev/tools/pub/environment-variables), [Maven settings](https://maven.apache.org/settings.html), [Gradle directories](https://docs.gradle.org/current/userguide/directory_layout.html), [Hugging Face cache paths](https://huggingface.co/docs/huggingface_hub/main/en/package_reference/environment_variables), [PyTorch Hub paths](https://docs.pytorch.org/docs/stable/hub.html)
+
+## DEV-044 through DEV-052 — Desktop and history
+
+- Added the Avalonia desktop shell, root selection, dashboard, project details, cleanup review, progress, caches, settings and history. The desktop uses the shared scan, safety and cleanup services. Removing a scan root disables its setting.
+- Windows handle metadata now provides allocated size where supported, while desktop detail views measure directory contents on demand. Cleanup requires an explicit review acknowledgment. When selection or settings change, cleanup revalidates new scope and exclusions.
+- SQLite migrations retain scan summaries and record operation issue codes without storing per-file scan records. Headless UI and Windows fixtures cover navigation, scanning, blocked selections, approval invalidation, root removal and updated exclusions. All 193 tests passed.
+
+## DEV-053 — Local Windows package verification
+
+- The package smoke test now checks that both executables bundle .NET, scans and inspects a sample project under a path containing spaces, checks the CLI's invalid-input response and verifies native desktop startup with isolated SQLite state. It checks that the sample source and build output retain their original contents.
+- The full suite exposed two lifecycle regressions. Dependency recipes now request at most 1 MiB per metadata file, matching the Windows reader's ceiling. SQLite now stores and queries the parent hibernation ID in the same format as its primary key. The lifecycle fixture verifies that a completed restore is recorded against the reviewed hibernation.
+- The self-contained x64 outputs passed the expanded smoke test locally and on a clean Windows runner. The CI run also passed all 202 solution tests and all 55 security-filtered tests. [Windows CI run](https://github.com/TuranAktass/DevMop/actions/runs/48321075026)
+
+## DEV-054 through DEV-062 — Model recovery
+
+- Recovery validates a versioned manifest and resolves a manual or configured source to a Hugging Face commit. Local bytes must match trusted remote size and SHA-256 evidence. Access errors, invalid references and missing hashes produce typed outcomes.
+- Model cleanup checks durable manifest storage before creating a plan, then repeats verification for the approved file. Restore stages downloaded bytes on the destination volume, checks size and digest and commits without replacing files.
+- The CLI and desktop show model source, evidence and reviewed destinations. Both export standalone PowerShell or Python scripts. Fixed URL construction in the Python export and local drive validation in the PowerShell export. Offline fixtures cover approvals, a failed manifest write, hash mismatch and existing destinations.
+
+## DEV-063 through DEV-069 — Project lifecycle
+
+- Hibernate stores lockfile and toolchain evidence in the approved review, deletes eligible outputs or a verified model through the central executor, and reconciles interrupted operations.
+- Wake Up restores verified models through a separate review. Regenerating build output uses manual recipes. The CLI and desktop report whether a known tool executable is visible on the local PATH and show the reviewed instructions.
+- Tests cover changed lockfiles, missing tools, partial state in the desktop view model, distinct hibernation and restore approvals, a failed download, a fresh successful restore review and preservation of source bytes.
+
+## DEV-073 — User and contributor documentation
+
+- Updated the Windows quick start, CLI syntax, recovery guide and provider contribution instructions to match the implemented commands and safety behavior. The CLI cache cleanup command creates an independent one-child plan and rechecks the current cache scope before applying it.

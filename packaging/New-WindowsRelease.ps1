@@ -18,7 +18,12 @@ if (-not $InnoCompiler) {
     }
 }
 if (-not (Test-Path -LiteralPath $InnoCompiler -PathType Leaf)) { throw 'Inno Setup 6 compiler was not found.' }
-$inputs = @((Join-Path $package 'Desktop'), (Join-Path $package 'Cli'), (Join-Path $workspace 'README.md'))
+$inputs = @(
+    (Join-Path $package 'Desktop'),
+    (Join-Path $package 'Cli'),
+    (Join-Path $workspace 'README.md'),
+    (Join-Path $workspace 'docs')
+)
 foreach ($path in $inputs) {
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing package input $path" }
 }

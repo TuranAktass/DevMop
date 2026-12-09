@@ -2,12 +2,13 @@
 
 | ID | Severity | Status | Description |
 | --- | --- | --- | --- |
-| KI-001 | High for release, expected during development | Open | No scanner, safety evaluator, cleanup executor, persistence, CLI, or desktop host exists yet. Do not use this repository for storage cleanup. |
-| KI-002 | Medium | Open | Domain plan hashes and immutable recovery revisions are supplied metadata; later application and recovery tasks must verify them before any mutation. |
-| KI-003 | Medium | Open | Domain recovery URL validation rejects user info and query strings, but arbitrary metadata strings cannot by themselves prove absence of secrets. Persistence, logging, and export layers must enforce redaction and safe schemas. |
+| KI-001 | High | Closed | Scanner, central safety and cleanup, SQLite persistence, CLI and desktop are implemented. DEV-053 records the clean Windows package and security test evidence. |
+| KI-002 | Medium | Closed | The executor checks approved hashes and identities. Model cleanup resolves and verifies an immutable revision before planning and execution. |
+| KI-003 | Medium | Limitation | The recovery schema rejects unknown fields, credential-bearing URLs and known token shapes. Keep credentials out of all user-supplied names and paths. |
 | KI-004 | Low | Closed | DEV-003 Windows CI run `48120263317` passed with 16 executed tests. |
-| KI-005 | Medium | Open | DEV-004 defines contracts but no adapters. Read bounds, durable persistence and cancellation behavior are not yet enforced by runtime implementations. |
+| KI-005 | Medium | Closed | Runtime adapters implement bounded reads, SQLite persistence and cancellation. |
 | KI-006 | Low | Open | Local structured logging returns a typed IO error if another process holds the log file; cross-process append coordination is not yet implemented. |
-| KI-007 | High for release, expected during development | Open | The read-only Windows adapter identifies the final path component without following its reparse point, but ancestor link validation and execution-time identity checks are not implemented until DEV-023 and related safety tasks. No deletion API is exposed. |
-
-No destructive implementation is present. Severity describes the impact if an incomplete feature were incorrectly treated as release-ready, not an observed data-loss defect.
+| KI-007 | High | Closed | Cleanup checks ancestor identities, membership and reparse points at review, revalidation and mutation. The executor uses Windows handles where feasible. |
+| KI-008 | Medium | Limitation | A verified remote model can later disappear or become inaccessible. Keep independent backups when long-term recovery matters. |
+| KI-009 | Low | Limitation | Wake Up checks whether a known tool executable is visible on PATH. Package restore and project builds use manual recipes. |
+| KI-010 | Low | Limitation | The per-user installer requires a fresh installation directory. Use the uninstaller before reusing that directory. Application state lives separately under local application data. |

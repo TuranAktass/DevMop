@@ -9,6 +9,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $executable = [IO.Path]::GetFullPath($Cli)
+$assembly = [IO.Path]::ChangeExtension($executable, '.dll')
+if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw 'The packaged CLI executable was not found.' }
 $destination = [IO.Path]::GetFullPath($OutputDirectory)
 if (Test-Path -LiteralPath $destination) { throw 'The benchmark directory must be new.' }
 $fixture = Join-Path $destination 'workspace'
@@ -73,6 +75,9 @@ $info = [ordered]@{
     architecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
     logicalProcessors = [Environment]::ProcessorCount
     cliSha256 = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash
+    cliAssemblySha256 = if (Test-Path -LiteralPath $assembly -PathType Leaf) {
+        (Get-FileHash -LiteralPath $assembly -Algorithm SHA256).Hash
+    } else { $null }
     fixture = @{ projectCount = $Projects; filesPerProject = $FilesPerProject; dataBytesPerFile = $content.Length }
     measurements = @($measurements)
 }

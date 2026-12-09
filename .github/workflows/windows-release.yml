@@ -30,6 +30,7 @@ jobs:
           dotnet test DevMop.sln -c Release -m:1
           if ($LASTEXITCODE -ne 0) { throw 'Windows tests failed.' }
       - name: Package and test release
+        id: package
         shell: pwsh
         env:
           DEVMOP_PACKAGE_VERSION: ${{ inputs.version }}
@@ -45,9 +46,9 @@ jobs:
           ./packaging/Publish-Windows.ps1 -Version $version -OutputDirectory $package
           ./packaging/New-WindowsRelease.ps1 -Version $version -PackageDirectory $package -OutputDirectory $release
           ./packaging/Test-WindowsRelease.ps1 -ReleaseDirectory $release
+          "version=$version" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v7
-        if: github.ref_type == 'tag'
         with:
-          name: DevMop-${{ github.ref_name }}-win-x64
+          name: DevMop-${{ steps.package.outputs.version }}-win-x64
           path: ${{ runner.temp }}/devmop-release/
           if-no-files-found: error
