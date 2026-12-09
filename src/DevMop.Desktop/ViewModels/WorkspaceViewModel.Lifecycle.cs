@@ -2,6 +2,7 @@ using System.Windows.Input;
 using DevMop.Application.Contracts;
 using DevMop.Application.Lifecycle;
 using DevMop.Domain;
+using DevMop.Platform.Windows;
 
 namespace DevMop.Desktop.ViewModels;
 
@@ -36,8 +37,8 @@ public sealed partial class WorkspaceViewModel
             if (_lifecycleReview is not { } review || !LifecycleApproved) return;
             ClearLifecycleReview();
             var result = await _workspace.ApplyLifecycleAsync(review, token);
-            if (!result.IsSuccess) { ShowError("Apply lifecycle plan", result.Error!.Code); return; }
             await LoadLifecycleAsync(review.ProjectId, CancellationToken.None);
+            if (!result.IsSuccess) { ShowError("Apply lifecycle plan", result.Error!.Code); return; }
             await RefreshHistoryCoreAsync(CancellationToken.None);
         }), () => HasLifecycleReview && LifecycleApproved);
     }
@@ -89,7 +90,13 @@ public sealed partial class WorkspaceViewModel
         {
             LifecycleDetails = FormatRecipes(hibernation.Review.Recipes);
             if (hibernation.Review.ManifestId is null && state.Missing.Length > 0)
-                LifecycleDetails = "Regenerate the listed outputs using the reviewed toolchain. Refresh state when they exist.\n" + LifecycleDetails;
+            {
+                var toolchains = await WindowsDependencyToolchains.CheckAsync(hibernation.Review.Recipes,
+                    WindowsDependencyToolchains.SearchPath(), token);
+                var guidance = string.Join(Environment.NewLine, toolchains.Select(toolchain => toolchain.Guidance));
+                LifecycleDetails = "Regenerate the listed outputs using the reviewed toolchain. Refresh state when they exist.\n" +
+                    guidance + "\n\n" + LifecycleDetails;
+            }
             var issues = state.Missing.Concat(state.Unverified).Select(artifact => artifact.Destination);
             LifecycleDetails += "\n" + string.Join(Environment.NewLine, issues);
         }

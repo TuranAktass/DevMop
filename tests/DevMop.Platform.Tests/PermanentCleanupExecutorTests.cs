@@ -97,6 +97,28 @@ public sealed class PermanentCleanupExecutorTests
         Assert.Null(Assert.Single((await journal.GetOperationAsync(result.Value.Id)).Value!.ItemResults).ActualReclaimedBytes);
     }
 
+    [NativeRecycleFact]
+    public async Task NativeRecycleMovesOnlyTheApprovedFixtureFile()
+    {
+        using var sandbox = new TempSandbox();
+        var selected = sandbox.WriteFile("workspace/selected.txt", "disposable recycle fixture");
+        var sibling = sandbox.WriteFile("workspace/unselected.txt", "preserve");
+        var (builder, approvals, executor, journal) = Setup(sandbox, recycle: new WindowsRecycleBinRemover());
+        var plan = (await builder.PrepareAsync([await SelectAsync(selected)], CleanupAction.Recycle)).Value!;
+        Assert.Equal("disposable recycle fixture", File.ReadAllText(selected));
+        var approval = approvals.Approve(plan, plan.Id, plan.ContentHash).Value!;
+
+        var outcome = await executor.ExecuteAsync(approval);
+
+        Assert.True(outcome.IsSuccess, outcome.Error?.Code.ToString());
+        var operation = outcome.Value!;
+        var issues = (await journal.ReadOperationIssuesAsync(operation.Id)).Value;
+        Assert.True(operation.Status == OperationStatus.Completed, string.Join(", ", issues.Select(issue => issue.Code)));
+        Assert.False(File.Exists(selected));
+        Assert.Equal("preserve", File.ReadAllText(sibling));
+        Assert.Null(Assert.Single(operation.ItemResults).ActualReclaimedBytes);
+    }
+
     [Fact]
     public async Task FailedRecycleNeverUsesThePermanentAdapter()
     {
@@ -178,6 +200,15 @@ public sealed class PermanentCleanupExecutorTests
         return new CleanupSelection(Guid.NewGuid(), new ArtifactProposal(Guid.NewGuid(), path, ArtifactKind.BuildOutput,
             Recoverability.Regenerable, entry.Size, null, RiskLevel.Low, new DetectionEvidence(path, "fixture"),
             entry.Fingerprint!));
+    }
+
+    private sealed class NativeRecycleFactAttribute : FactAttribute
+    {
+        public NativeRecycleFactAttribute()
+        {
+            if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("DEVMOP_VERIFY_SHELL_RECYCLE") != "1")
+                Skip = "Native Recycle Bin verification requires a disposable Windows runner.";
+        }
     }
 
     private sealed class ReplaceBeforeRemoval(string path, string retained) : IApprovedEntryRemover

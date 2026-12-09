@@ -1,10 +1,12 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using DevMop.Application.Contracts;
 using DevMop.Application.Discovery;
 using DevMop.Application.Recovery;
 using DevMop.Application.Safety;
+using DevMop.Cli;
 using DevMop.Domain;
 using DevMop.Infrastructure.Persistence;
 using DevMop.Platform.Windows;
@@ -166,6 +168,61 @@ public sealed class RecoveryWorkflowTests
         Assert.Equal(OperationStatus.Completed, final.Value!.Status);
         Assert.Equal(Content, File.ReadAllBytes(path));
         Assert.Equal("existing", File.ReadAllText(sandbox.Resolve("project/retained.bin")));
+    }
+
+    [Fact]
+    public async Task ManifestWriteFailureBlocksModelCleanupReview()
+    {
+        using var sandbox = new TempSandbox();
+        var project = sandbox.CreateDirectory("project");
+        var state = sandbox.CreateDirectory("state");
+        var target = sandbox.Resolve("project/weights.bin");
+        File.WriteAllBytes(target, Content);
+        // SQLite cannot open a database at a path already occupied by a directory.
+        sandbox.CreateDirectory("state/devmop.db");
+        var store = new SqliteStore(state);
+        var service = new WindowsRecoveryServices(new FixtureRepository(), store, store, state);
+        var coordinator = service.CreateModelCleanup(project, []).Value!;
+
+        var review = await coordinator.PrepareAsync(Guid.NewGuid(), project, Source());
+
+        Assert.False(review.IsSuccess);
+        Assert.Equal(Content, File.ReadAllBytes(target));
+    }
+
+    [Fact]
+    public async Task RecoveryCliExportsAndRestoresOnlyTheReviewedFile()
+    {
+        using var sandbox = new TempSandbox();
+        var root = sandbox.CreateDirectory("restore");
+        var state = sandbox.CreateDirectory("state");
+        var store = new SqliteStore(state);
+        var manifest = Manifest("weights.bin");
+        Assert.True((await store.SaveDurablyAsync(manifest, CancellationToken.None)).IsSuccess);
+        var command = new RecoveryCommand(state, new FixtureRepository());
+
+        var export = await Call("recovery", "export", manifest.Id.ToString(), "--format", "python");
+        Assert.Equal(0, export.ExitCode);
+        Assert.Contains("def restore", export.Body.GetProperty("script").GetString());
+        var plan = await Call("recovery", "restore", "plan", manifest.Id.ToString(), "--root", root);
+        Assert.Equal(0, plan.ExitCode);
+        var id = plan.Body.GetProperty("id").GetString()!;
+        var hash = plan.Body.GetProperty("contentHash").GetString()!;
+        Assert.Equal(2, (await Call("recovery", "restore", "apply", id, "--hash", hash)).ExitCode);
+        Assert.Equal(5, (await Call("recovery", "restore", "apply", id, "--hash", new string('0', 64), "--yes")).ExitCode);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(root));
+        var result = await Call("recovery", "restore", "apply", id, "--hash", hash, "--yes");
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal("completed", result.Body.GetProperty("status").GetString());
+        Assert.Equal(Content, File.ReadAllBytes(Path.Combine(root, "weights.bin")));
+
+        async Task<(int ExitCode, JsonElement Body)> Call(params string[] args)
+        {
+            using var writer = new StringWriter();
+            var exitCode = await command.RunAsync(args, writer);
+            using var json = JsonDocument.Parse(writer.ToString());
+            return (exitCode, json.RootElement.Clone());
+        }
     }
 
     private static ModelSourceReference Source() => new("weights.bin", Repository, Commit, "weights.bin");

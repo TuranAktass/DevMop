@@ -27,6 +27,15 @@ jobs:
         run: dotnet test DevMop.sln --no-build
       - name: Security and recovery regression
         run: dotnet test DevMop.sln --no-build --no-restore --filter Category=Security
+      - name: Verify native Recycle Bin on hosted Windows
+        if: runner.environment == 'github-hosted'
+        shell: pwsh
+        env:
+          DEVMOP_VERIFY_SHELL_RECYCLE: '1'
+        run: |
+          $env:TEMP = Join-Path $env:LOCALAPPDATA 'Temp'
+          $env:TMP = $env:TEMP
+          dotnet test tests/DevMop.Platform.Tests --no-build --no-restore --filter FullyQualifiedName~NativeRecycleMovesOnlyTheApprovedFixtureFile
       - name: Publish and smoke test Windows applications
         shell: pwsh
         run: |

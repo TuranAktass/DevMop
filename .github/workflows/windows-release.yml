@@ -1,0 +1,39 @@
+name: Windows release artifacts
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Validate tag and test Windows solution
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$') { throw 'Expected a version tag.' }
+          dotnet test DevMop.sln -c Release -m:1
+          if ($LASTEXITCODE -ne 0) { throw 'Windows tests failed.' }
+      - name: Package and test release
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $package = Join-Path $env:RUNNER_TEMP 'devmop-package'
+          $release = Join-Path $env:RUNNER_TEMP 'devmop-release'
+          ./packaging/Publish-Windows.ps1 -Version $version -OutputDirectory $package
+          ./packaging/New-WindowsRelease.ps1 -Version $version -PackageDirectory $package -OutputDirectory $release
+          ./packaging/Test-WindowsRelease.ps1 -ReleaseDirectory $release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: DevMop-${{ github.ref_name }}-win-x64
+          path: ${{ runner.temp }}/devmop-release/
+          if-no-files-found: error

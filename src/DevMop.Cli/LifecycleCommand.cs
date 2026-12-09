@@ -47,7 +47,18 @@ public sealed class LifecycleCommand(string stateDirectory, IModelRepositoryClie
                     return 0;
                 }
                 case ["restore", "plan", "--project", var id] when ParseId(id, out var project):
-                    return await Review(await service.PlanWakeUpAsync(project, token));
+                {
+                    var plan = await service.PlanWakeUpAsync(project, token);
+                    if (plan.Error?.Code != ApplicationErrorCode.Unsupported) return await Review(plan);
+                    var state = await service.ReadStateAsync(project, token);
+                    if (!state.IsSuccess) return await Error(state.Error!.Code);
+                    if (state.Value is not { Missing.IsEmpty: false, LastHibernate.Review: { ManifestId: null } review })
+                        return await Review(plan);
+                    var toolchains = await WindowsDependencyToolchains.CheckAsync(review.Recipes,
+                        WindowsDependencyToolchains.SearchPath(), token);
+                    await Write(new { status = "manualRequired", state.Value.Missing, review.Recipes, toolchains });
+                    return 7;
+                }
                 case [var command, "apply", var target, "--hash", var hash, "--yes"] when command is "hibernate" or "restore" &&
                     ParseId(target, out var plan) && hash.Length == 64 && hash.All(Uri.IsHexDigit):
                 {

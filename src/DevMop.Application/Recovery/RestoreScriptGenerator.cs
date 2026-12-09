@@ -45,8 +45,8 @@ public static class RestoreScriptGenerator
             return info
 
         def prepare_directory(path, create=False):
-            if not path.is_absolute() or ".." in path.parts:
-                raise RuntimeError("Choose an absolute restore directory.")
+            if not path.is_absolute() or ".." in path.parts or (os.name == "nt" and len(path.drive) != 2):
+                raise RuntimeError("Choose an absolute local restore directory.")
             observations = []
             for part in [*reversed(path.parents), path]:
                 try:
@@ -98,7 +98,8 @@ public static class RestoreScriptGenerator
             if os.path.lexists(destination):
                 raise RuntimeError("Restore destination already exists.")
             temporary = destination.parent / (".devmop-" + uuid.uuid4().hex + ".partial")
-            url = item["repository"].rstrip("/") + "/resolve/" + item["immutableRevision"] + "/" + +                  "/".join(urllib.parse.quote(piece, safe="") for piece in item["remoteFileName"].split("/"))
+            remote_path = "/".join(urllib.parse.quote(piece, safe="") for piece in item["remoteFileName"].split("/"))
+            url = item["repository"].rstrip("/") + "/resolve/" + item["immutableRevision"] + "/" + remote_path
             with temporary.open("xb") as target:
                 partial_id = os.fstat(target.fileno())
                 try:
@@ -175,7 +176,7 @@ public static class RestoreScriptGenerator
         function Assert-LocalDirectory([string] $Path, [bool] $Create = $false) {
             if (-not [IO.Path]::IsPathFullyQualified($Path)) { throw 'Choose an absolute restore directory.' }
             $full = [IO.Path]::GetFullPath($Path)
-            if ($IsWindows -and $full -notmatch '^[A-Za-z]:\') { throw 'Choose a local drive path.' }
+            if ($IsWindows -and $full -notmatch '^[A-Za-z]:\\') { throw 'Choose a local drive path.' }
             $chain = [Collections.Generic.Stack[string]]::new()
             $item = [IO.DirectoryInfo]::new($full)
             while ($null -ne $item) {
