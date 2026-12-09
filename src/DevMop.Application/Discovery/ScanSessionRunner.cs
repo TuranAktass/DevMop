@@ -116,6 +116,7 @@ public sealed class ScanSessionRunner(IReadOnlyFileSystem fileSystem)
                     }
                     if (record.Entry is { } entry)
                     {
+                        storageValid = true;
                         inventory.Observe(root, entry);
                         if (FolderInventory.IsGitMetadata(entry.Path))
                         {

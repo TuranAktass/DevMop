@@ -12,11 +12,11 @@ The equivalent 30,246-file fixture dropped from **236 projects to 6** and from *
 
 Exact file-identity aggregation, scope validation and link protection remain in the scan. The central safety policy independently recognizes additional protected source markers. Cleanup and restore still require immutable reviewed plans, approvals, revalidation, journal and locks. Tests use isolated fixtures and include malicious manifest content, outside pointers, links, overlap, hard links, user corrections, cancellation and incorrect model predictions. Generated classification does not create executable cleanup entries. Desktop scan assessment remains read-only and scoped to the inspected candidates.
 
-The starting suite passed 206 tests and skipped one gated native Recycle Bin fixture. The first integrated build passed 216 tests with one gated fixture skipped. The subsequent security-filtered run passed 62 tests and skipped the same gated fixture.
+The starting suite passed 206 tests and skipped one gated native Recycle Bin fixture. The follow-up Release run passed 219 tests with one gated fixture skipped. The local security-filtered run passed 62 tests and skipped the same gated fixture. Hosted Windows CI runs the native fixture separately.
 
 ## Experimental and open
 
-The synthetic holdout found no improvement from ML.NET SDCA, FastForest or LightGBM. Shadow mode is opt-in and scores can abstain. Real-world false-positive, false-negative and merge error rates remain unvalidated. A trained relationship scorer, open-source reference corpus, character n-gram experiment and production model remain open. Source text, local paths and repository names are outside model input. The original private 996,302-entry scan was not repeated. [Evaluation](intelligence/EVALUATION_REPORT.md)
+The synthetic holdout found no improvement from ML.NET SDCA, character TF-IDF, FastForest or LightGBM. Shadow mode is opt-in and scores can abstain. Real-world false-positive, false-negative and merge error rates remain unvalidated. A trained relationship scorer, independently licensed reference corpus and production model remain open. Source text, local paths and repository names are outside model input. The original private 996,302-entry scan was not repeated. [Evaluation](intelligence/EVALUATION_REPORT.md)
 
 Discovery reads a bounded subset of workspace and build languages. Conditional/generated build relationships, custom Gradle module remapping, complex YAML layouts and pointers to administrative stores outside scan roots can be unresolved. IDs are path- or common-directory-based. Relocations and revised user boundaries can create a different ID. Physical reclaim is unknown without further filesystem evidence. Per-project storage is logical, not hard-link deduplicated across groups. Large-tree desktop responsiveness is supported by worker execution and throttled progress, with headless workflow coverage and no measured UI frame-time benchmark.
 
@@ -35,4 +35,6 @@ For model tooling, use the separate [training guide](intelligence/TRAINING_GUIDE
 
 ## Git checkpoint
 
-The working tree started on `c86fb9b` with 120 modified or untracked paths. The integration branch uses the previously verified Windows baseline `7dd8ff4` so unrelated in-progress work can remain in the original checkout. The integration history records the Discovery v2 changes.
+The working tree started on `c86fb9b` with 120 modified or untracked paths. The integration branch uses the previously verified Windows baseline `7dd8ff4` so unrelated in-progress work can remain in the original checkout. Discovery v2 landed at `3904662` on the verification branch.
+
+The first hosted run passed the Debug build, full suite, security suite, native Recycle Bin test and executable smoke test. Its Release packaging job exposed a race in the tool-probe timeout fixture. Windows could hold the fixture executable open after termination was requested. The follow-up makes the probe wait for exit within a two-second grace period and tests exclusive access to the fixture after timeout. The verification branch records the packaging rerun. [First hosted run](https://github.com/TuranAktass/DevMop/actions/runs/48380137322)

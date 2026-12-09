@@ -172,6 +172,8 @@ public sealed class CacheAnalysisTests
 
         sandbox.WriteFile("data/stall-probe");
         Assert.Equal(ApplicationErrorCode.Unavailable, (await runner.RunAsync(ToolProbe.NuGetLocations)).Error?.Code);
+        using (var released = File.Open(probe, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            Assert.True(released.CanWrite);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>

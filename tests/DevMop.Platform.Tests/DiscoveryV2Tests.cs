@@ -269,6 +269,45 @@ public sealed class DiscoveryV2Tests
         Assert.Empty(manual.RelationshipSuggestions);
     }
 
+    [Fact]
+    public async Task BareRepositoryCanLinkPhysicalCopiesAcrossExplicitRoots()
+    {
+        using var sandbox = new TempSandbox();
+        sandbox.CreateDirectory("store/objects");
+        sandbox.CreateDirectory("store/refs");
+        sandbox.WriteFile("store/HEAD", "ref: refs/heads/main\n");
+        foreach (var name in new[] { "first", "second" })
+        {
+            sandbox.WriteFile($"{name}/.git", $"gitdir: ../store/worktrees/{name}\n");
+            sandbox.WriteFile($"{name}/A.csproj", "<Project/>");
+            sandbox.WriteFile($"store/worktrees/{name}/HEAD", "ref: refs/heads/topic\n");
+            sandbox.WriteFile($"store/worktrees/{name}/commondir", "../..\n");
+            sandbox.WriteFile($"store/worktrees/{name}/gitdir", sandbox.Resolve($"{name}/.git"));
+        }
+        var paths = new[] { "store", "first", "second" }.Select(name => Root(sandbox.Resolve(name)));
+        var scope = (await new ScanRootResolver(Files).ResolveForScanAsync(paths, [], default)).Value!;
+        var result = await RunAsync(scope);
+        var group = Assert.Single(result.Discovery.LogicalProjects);
+        Assert.Equal(2, group.WorkingCopies.Length);
+        Assert.All(group.WorkingCopies, copy => Assert.True(copy.Linked));
+        Assert.Single(result.Discovery.Relationships.Where(link => link.Relationship == DiscoveryRelationship.SharedGitDirectory));
+    }
+
+    [Fact]
+    public async Task CancellationDuringInventoryRetainsBytesAlreadyMeasured()
+    {
+        using var sandbox = new TempSandbox();
+        sandbox.WriteFile("file.txt", "data");
+        using var cancellation = new CancellationTokenSource();
+        var scope = (await new ScanRootResolver(Files).ResolveForScanAsync([Root(sandbox.Root)], [], default)).Value!;
+        var reader = new CancelAfterFirstChild(cancellation);
+        var result = await new ScanSessionRunner(reader).RunAsync(scope, EcosystemProviderCatalog.Create(scope).Value!,
+            cancellationToken: cancellation.Token);
+        Assert.Equal(ScanStatus.Cancelled, result.Status);
+        Assert.Equal(4, result.Storage!.UniqueLogicalBytes);
+        Assert.Equal(1, result.Storage.FileEntries);
+    }
+
     private static void MakeGit(TempSandbox sandbox, string path)
     {
         sandbox.CreateDirectory($"{path}/.git/objects");
@@ -297,6 +336,23 @@ public sealed class DiscoveryV2Tests
     {
         public float MinimumScore => .8f;
         public float? Score(RelationshipFeatures features) => features.SharedTechnology ? score : null;
+    }
+
+    private sealed class CancelAfterFirstChild(CancellationTokenSource cancellation) : IReadOnlyFileSystem
+    {
+        public async IAsyncEnumerable<Outcome<FileSystemEntry>> EnumerateChildrenAsync(string directoryPath,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken token)
+        {
+            await foreach (var child in Files.EnumerateChildrenAsync(directoryPath, token))
+            {
+                yield return child;
+                cancellation.Cancel();
+                token.ThrowIfCancellationRequested();
+            }
+        }
+
+        public ValueTask<Outcome<FileSystemEntry>> GetEntryAsync(string path, CancellationToken token) => Files.GetEntryAsync(path, token);
+        public ValueTask<Outcome<string>> ReadTextAsync(string path, int maxBytes, CancellationToken token) => Files.ReadTextAsync(path, maxBytes, token);
     }
 
     [DllImport("kernel32.dll", EntryPoint = "CreateHardLinkW", CharSet = CharSet.Unicode, SetLastError = true)]

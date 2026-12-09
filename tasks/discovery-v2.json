@@ -45,7 +45,7 @@
     "safety": "Keep scans local and omit raw names, paths, source and credentials from features."
   },
   {
-    "id": "DV2-006", "epic": "Verification", "dependencies": ["DV2-004", "DV2-005"], "status": "in-progress",
+    "id": "DV2-006", "epic": "Verification", "dependencies": ["DV2-004", "DV2-005"], "status": "locally-verified",
     "objective": "Record acceptance evidence, limitations and integration status.",
     "scope": "Specifications, ADR, benchmark, evaluation, model card, full tests and CI.",
     "requirements": "Report actual measured results and independently evaluated model limitations.",

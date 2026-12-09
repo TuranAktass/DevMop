@@ -11,6 +11,7 @@ using Microsoft.ML.Trainers;
 using Microsoft.ML.Trainers.FastTree;
 using Microsoft.ML.Trainers.LightGbm;
 using Microsoft.ML.Transforms;
+using Microsoft.ML.Transforms.Text;
 
 return await TrainingCommand.RunAsync(args);
 
@@ -100,6 +101,20 @@ internal static class TrainingCommand
         }).Fit(train);
         var logisticReport = EvaluateModel("sdca-maximum-entropy", logistic);
         reports.Add(logisticReport);
+        var textFeatures = ml.Transforms.Text.FeaturizeText("AllowlistedTrigrams", new TextFeaturizingEstimator.Options
+        {
+            WordFeatureExtractor = null,
+            CharFeatureExtractor = new WordBagEstimator.Options
+            {
+                NgramLength = 3, UseAllLengths = false, Weighting = NgramExtractingEstimator.WeightingCriteria.TfIdf
+            }
+        }, nameof(TrainingRow.AllowlistedTokens))
+            .Append(ml.Transforms.Concatenate("WithTrigrams", nameof(TrainingRow.Features), "AllowlistedTrigrams"))
+            .Append(ml.MulticlassClassification.Trainers.SdcaMaximumEntropy(new SdcaMaximumEntropyMulticlassTrainer.Options
+            {
+                LabelColumnName = "LabelKey", FeatureColumnName = "WithTrigrams", MaximumNumberOfIterations = 100, NumberOfThreads = 1
+            })).Fit(train);
+        reports.Add(EvaluateModel("sdca-with-allowlisted-character-tfidf", textFeatures));
         var forest = ml.MulticlassClassification.Trainers.OneVersusAll(ml.BinaryClassification.Trainers.FastForest(
             new FastForestBinaryTrainer.Options
             {
@@ -239,9 +254,21 @@ internal static class TrainingCommand
 
     private sealed class TrainingRow
     {
+        private static readonly (int Index, string Token)[] TokenFeatures = new[]
+        {
+            ("hasNodeManifest", "node"), ("hasPubspec", "pubspec"), ("hasPythonManifest", "python"),
+            ("hasJvmManifest", "jvm"), ("dependencyToken", "dependency"), ("outputToken", "output"),
+            ("fixtureToken", "fixture"), ("numberedFolder", "numbered"), ("hasDistributionMarker", "distribution")
+        }.Select(pair => (FolderFeatureSchema.Names.IndexOf(pair.Item1), pair.Item2)).ToArray();
+
         public string Label { get; init; } = "";
         public float[] Features { get; init; } = [];
-        internal static TrainingRow From(FolderSample row) => new() { Label = row.Label!.Value.ToString(), Features = row.Features.ToArray() };
+        public string AllowlistedTokens { get; init; } = "";
+        internal static TrainingRow From(FolderSample row) => new()
+        {
+            Label = row.Label!.Value.ToString(), Features = row.Features.ToArray(),
+            AllowlistedTokens = string.Join(' ', TokenFeatures.Where(item => row.Features[item.Index] > 0).Select(item => item.Token))
+        };
     }
 
     private sealed class ScoredRow

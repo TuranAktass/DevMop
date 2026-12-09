@@ -163,6 +163,26 @@ public sealed class AllowlistedToolProbeRunner : IToolProbeRunner
             cancellationToken.ThrowIfCancellationRequested();
             return Outcome<ToolProbeOutput>.Failure(ApplicationErrorCode.IoFailure);
         }
+        finally
+        {
+            if (bounded.IsCancellationRequested)
+            {
+                await stop.DisposeAsync();
+                await AwaitTerminationAsync(process);
+            }
+        }
+    }
+
+    private static async Task AwaitTerminationAsync(Process process)
+    {
+        // Windows releases the executable image after the process exits, which can lag behind Kill.
+        using var gracePeriod = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        try
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            await process.WaitForExitAsync(gracePeriod.Token);
+        }
+        catch (Exception error) when (error is OperationCanceledException or Win32Exception or InvalidOperationException) { }
     }
 
     private static async Task<string> DrainAsync(StreamReader reader, bool keep, CancellationTokenSource bounded)
